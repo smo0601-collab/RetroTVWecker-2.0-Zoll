@@ -593,9 +593,22 @@ static void handleRoot() {
   rowh(W_R_DESIGN, String(TR(W_ST0 + (gStyle < CLOCK_STYLE_COUNT ? gStyle : 0))) +
                    (nyeNow() ? String(TR(W_NYE_S)) : (nightTv() ? String(TR(W_NIGHT_S)) : (autoActive() ? autoInfo() : String("")))) +
                    ", " + TR(W_AC0 + (gSet.accent < ACCENT_COUNT ? gSet.accent : 0)));
-  if (gSet.dimOn) {
+  if (gSet.dimOn && !gSet.dimDays) {
     snprintf(fb, sizeof(fb), TR(W_DIM_FMT), (unsigned)gSet.dimLevel, hhmm(gSet.dimStart).c_str(), hhmm(gSet.dimEnd).c_str());
     rowh(W_R_DIMSCH, String(TR(gDimActive ? W_DIM_ACT : W_DIM_WAIT)) + fb + (gSet.dimOff ? TR(W_WITH_OFF) : gSet.dimTv ? TR(W_WITH_TV) : ""));
+  } else if (gSet.dimOn) {                              // je Wochentag: alle Tage kurz auflisten, heute zuerst
+    String t = TR(gDimActive ? W_DIM_ACT : W_DIM_WAIT);
+    t += String(gSet.dimLevel); t += F(" %");
+    time_t nw = time(nullptr); struct tm tt; localtime_r(&nw, &tt);
+    for (int k = 0; k < 7; k++) {
+      const int d = (tt.tm_wday + k) % 7;
+      t += k ? F(" &middot; ") : F(" &middot; <b>"); t += WEEKDAY2[d]; t += ' ';
+      if (!gSet.dimDMode[d] || gSet.dimDS[d] == gSet.dimDE[d]) t += '-';
+      else { t += hhmm(gSet.dimDS[d]); t += F("&ndash;"); t += hhmm(gSet.dimDE[d]); if (gSet.dimDMode[d] == 2) { t += ' '; t += TR(W_DD_OFFS); } }
+      if (!k) t += F("</b>");
+    }
+    if (gSet.dimTv) t += TR(W_WITH_TV);
+    rowh(W_R_DIMSCH, t);
   } else rowh(W_R_DIMSCH, TR(W_OFF));
   rowh(W_R_DIM, TR(HW_DIM ? W_DIM_HW : W_DIM_SW));
   rowh(W_R_DISP, TR(standby ? W_STANDBY_S : W_ON));
@@ -793,6 +806,22 @@ static void handleRoot() {
   p += F("><label><input type=checkbox name=dimtv value=1"); chk(gSet.dimTv);
   p += F(">"); T(W_DIMTV_CB); p += F("</label><label><input type=checkbox name=dimoff value=1"); chk(gSet.dimOff);
   p += F(">"); T(W_DIMOFF_CB); p += F("</label><small>"); T(W_DIM_HINT); p += F(" "); T(W_DIMOFF_HINT); p += F("</small>");
+  // je Wochentag (Mo..So); ueberschreibt "Dimmen ab / zurueck" und "Display aus" von oben
+  p += F("<label><input type=checkbox name=dimdays value=1 onchange=\"document.getElementById('ddt').style.display=this.checked?'':'none'\"");
+  chk(gSet.dimDays);
+  p += F(">"); T(W_DD_CB); p += F("</label><table id=ddt"); if (!gSet.dimDays) p += F(" style=display:none");
+  p += F("><tr><th></th><th>"); T(W_DD_MODE); p += F("</th><th>"); T(W_DIM_FROM); p += F("</th><th>"); T(W_DIM_BACK); p += F("</th></tr>");
+  for (int k = 0; k < 7; k++) {
+    const int d = (k + 1) % 7;                            // Montag zuerst
+    const String ds(d);
+    p += F("<tr><td>"); p += WEEKDAY2[d]; p += F("</td><td><select name=ddm"); p += ds; p += '>';
+    for (int o = 0; o < 3; o++) {
+      p += F("<option value="); p += String(o); if (gSet.dimDMode[d] == o) p += F(" selected"); p += '>'; T(W_DD_M0 + o); p += F("</option>");
+    }
+    p += F("</select></td><td><input type=time name=dds"); p += ds; p += F(" value=\""); p += hhmm(gSet.dimDS[d]);
+    p += F("\"></td><td><input type=time name=dde"); p += ds; p += F(" value=\""); p += hhmm(gSet.dimDE[d]); p += F("\"></td></tr>");
+  }
+  p += F("</table><small>"); T(W_DD_HINT); p += F("</small>");
 #if PIN_LED_R >= 0
   {                                                     // RGB-LED des CYD (led.h)
     p += F("<h2>"); T(W_H_LED); p += F("</h2><label>"); T(W_LED_MODE); p += F("</label><select name=ledm id=ledm>");
@@ -1250,6 +1279,14 @@ static void handleSave() {
   n.dimOn = server.hasArg("dim");
   n.dimTv = server.hasArg("dimtv");
   n.dimOff = server.hasArg("dimoff");
+  n.dimDays = server.hasArg("dimdays");
+  for (int d = 0; d < 7; d++) {
+    const String ds(d);
+    if (server.hasArg("ddm" + ds)) { int v = server.arg("ddm" + ds).toInt(); if (v >= 0 && v <= 2) n.dimDMode[d] = (uint8_t)v; }
+    uint16_t v;
+    if (parseHhmm(server.arg("dds" + ds), v)) n.dimDS[d] = v;
+    if (parseHhmm(server.arg("dde" + ds), v)) n.dimDE[d] = v;
+  }
   n.ntpOn   = server.hasArg("ntpon");
   n.bzHour  = server.hasArg("bzhr");
   n.bzQuiet = server.hasArg("bzq");

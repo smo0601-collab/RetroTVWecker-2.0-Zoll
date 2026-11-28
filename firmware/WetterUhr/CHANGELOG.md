@@ -4,6 +4,17 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.11.28-1 - Zeitplan-Dimmung je Wochentag
+
+- Neu (Browser > Anzeige > Zeitplan-Dimmung): "Fuer jeden Wochentag einzeln einstellen". Fuer jeden Tag waehlbar:
+  nichts, dimmen oder Display aus, jeweils mit eigener Beginn- und Endzeit. Ein Fenster ueber Mitternacht gehoert zum
+  Tag, an dem es beginnt (Fr 23:00-08:00 gilt bis Samstag frueh). Helligkeit und Testbild gelten fuer alle Tage.
+- Ohne das Haekchen bleibt alles wie bisher (ein Fenster fuer alle Tage). Beim ersten Einschalten uebernimmt die
+  Tabelle die bisherigen Zeiten und die Einstellung "Display aus".
+- Status-Seite: zeigt bei "je Wochentag" alle Tage, heute zuerst (fett).
+
+Geaenderte Dateien: `WetterUhr.ino`, `settings.h`, `webui.h`, `lang_web.h`, `config.h`, `CHANGELOG.md`
+
 ## 2026.11.19-1 - Display im Zeitfenster ausschalten, Netz-Task auf Kern 0
 
 - Neu (Browser > Anzeige > Zeitplan-Dimmung): "Display im Zeitfenster ganz ausschalten (statt dimmen)". Zu Beginn

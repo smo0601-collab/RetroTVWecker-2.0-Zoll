@@ -527,16 +527,22 @@ static void setBrightness(uint8_t pct, bool markDirty) {
 // Display: Init, Standby, Aufwecken
 // =====================================================================
 // Prueft einmal pro Sekunde (oder sofort mit force), ob das Dimm-Zeitfenster gilt
-static bool dimWindowNow() {
-  if (!gSet.dimOn || !timeValid()) return false;
+// Welches Fenster gilt jetzt? 0 = keins, 1 = dimmen, 2 = Display aus. Mit "je Wochentag" gehoert ein Fenster ueber
+// Mitternacht zum Tag, an dem es beginnt (Freitag 23:00 bis 08:00 gilt also bis Samstag frueh).
+static bool dimIn(int m, int a, int b) { return a != b && (a < b ? (m >= a && m < b) : (m >= a || m < b)); }
+static uint8_t dimModeNow() {
+  if (!gSet.dimOn || !timeValid()) return 0;
   time_t n = time(nullptr);
   struct tm t;
   localtime_r(&n, &t);
   const int m = t.tm_hour * 60 + t.tm_min;
-  const int a = gSet.dimStart, b = gSet.dimEnd;
-  if (a == b) return false;
-  if (a < b) return (m >= a && m < b);
-  return (m >= a || m < b);   // Fenster ueber Mitternacht
+  if (!gSet.dimDays) return dimIn(m, gSet.dimStart, gSet.dimEnd) ? (gSet.dimOff ? 2 : 1) : 0;
+  const int d = t.tm_wday, y = (t.tm_wday + 6) % 7;
+  const int a = gSet.dimDS[d], b = gSet.dimDE[d];
+  if (gSet.dimDMode[d] && a != b && m >= a && (a < b ? m < b : true)) return gSet.dimDMode[d];   // heute begonnen
+  const int ya = gSet.dimDS[y], yb = gSet.dimDE[y];
+  if (gSet.dimDMode[y] && ya > yb && m < yb) return gSet.dimDMode[y];                            // gestern begonnen
+  return 0;
 }
 
 static void enterStandby();
@@ -547,18 +553,19 @@ static void dimTick(uint32_t now, bool force) {
   static bool lastOffSet = false;                    // Einstellung "Display aus" beim letzten Durchlauf
   if (!force && now - last < 1000) return;
   last = now;
-  const bool want = dimWindowNow();
+  const uint8_t mode = dimModeNow();
+  const bool want = mode != 0, offNow = mode == 2;
   // Display ganz aus statt dimmen: zu Beginn des Fensters aus, am Ende wieder an. Wer es zwischendurch per
   // Beruehrung, Browser oder Wecker einschaltet, behaelt es bis zum naechsten Fenster. Wird die Einstellung
   // waehrend des Fensters eingeschaltet, geht das Display gleich aus; wird sie ausgeschaltet, gleich wieder an.
   if (offBySchedule && !standby) offBySchedule = false;               // zwischendurch eingeschaltet
-  if (want && gSet.dimOff && !standby && (want != gDimActive || !lastOffSet)) { enterStandby(); offBySchedule = true; }
-  else if ((!want || !gSet.dimOff) && offBySchedule) { offBySchedule = false; if (standby) startWake(); }
-  lastOffSet = gSet.dimOff;
+  if (offNow && !standby && (want != gDimActive || !lastOffSet)) { enterStandby(); offBySchedule = true; }
+  else if (!offNow && offBySchedule) { offBySchedule = false; if (standby) startWake(); }
+  lastOffSet = offNow;
   if (want == gDimActive) return;
   gDimActive = want;
   if (!want) gNightTvBlocked = false;
-  LOGF("Dimm-Zeitfenster: %s%s\n", want ? "an" : "aus", want && gSet.dimOff ? " (Display aus)" : "");
+  LOGF("Dimm-Zeitfenster: %s%s\n", want ? "an" : "aus", offNow ? " (Display aus)" : "");
   if (HW_DIM) {
     blApply();
   } else {

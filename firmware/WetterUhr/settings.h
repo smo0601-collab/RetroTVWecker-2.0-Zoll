@@ -73,6 +73,10 @@ struct Settings {
   uint8_t  calPop;     // Minuten zwischen den Einblendungen am Feiertag (5..60)
   uint8_t  calTick;    // Minuten zwischen den Kalender-Laufschriften (5..240)
   bool     dimOff;     // im Dimm-Zeitfenster das Display ganz ausschalten (statt dimmen)
+  bool     dimDays;    // Zeitfenster je Wochentag (statt eines fuer alle Tage)
+  uint8_t  dimDMode[7];   // je Wochentag (0 = Sonntag ... 6 = Samstag): 0 kein Fenster, 1 dimmen, 2 Display aus
+  uint16_t dimDS[7];      // Beginn (Minuten seit Mitternacht); ein Fenster ueber Mitternacht gehoert zum Starttag
+  uint16_t dimDE[7];      // Ende
 };
 
 static Settings    gSet;
@@ -115,6 +119,19 @@ static void settingsLoad() {
   gSet.dimLevel   = prefs.getUChar("diml", DEFAULT_DIM_LEVEL);
   gSet.dimTv      = prefs.getBool("dimtv", DEFAULT_DIM_TESTCARD != 0);
   gSet.dimOff     = prefs.getBool("dimoff", false);
+  gSet.dimDays    = prefs.getBool("dimdays", false);
+  {                                                    // Tagestabelle: 7 x (Modus, Beginn, Ende) = 35 Bytes
+    uint8_t b[35];
+    if (prefs.getBytes("dimdt", b, sizeof(b)) == sizeof(b)) {
+      for (int d = 0; d < 7; d++) {
+        gSet.dimDMode[d] = b[d * 5] <= 2 ? b[d * 5] : 1;
+        gSet.dimDS[d] = (uint16_t)(b[d * 5 + 1] | (b[d * 5 + 2] << 8));
+        gSet.dimDE[d] = (uint16_t)(b[d * 5 + 3] | (b[d * 5 + 4] << 8));
+      }
+    } else {                                           // noch nie gespeichert: Werte des gemeinsamen Fensters
+      for (int d = 0; d < 7; d++) { gSet.dimDMode[d] = gSet.dimOff ? 2 : 1; gSet.dimDS[d] = gSet.dimStart; gSet.dimDE[d] = gSet.dimEnd; }
+    }
+  }
   gSet.autoOn   = prefs.getBool("auto", DEFAULT_AUTO_ON != 0);
   gSet.autoRnd  = prefs.getBool("arnd", false);
   gSet.autoMask = (uint64_t)prefs.getUInt("amask", DEFAULT_AUTO_MASK) | ((uint64_t)prefs.getUInt("amaskh", 0) << 32);
@@ -205,6 +222,11 @@ static void settingsLoad() {
   if (gSet.autoSec < 10 || gSet.autoSec > 86400) gSet.autoSec = DEFAULT_AUTO_SEC;
   if (gSet.dimStart >= 1440) gSet.dimStart = DEFAULT_DIM_START;
   if (gSet.dimEnd >= 1440)   gSet.dimEnd = DEFAULT_DIM_END;
+  for (int d = 0; d < 7; d++) {
+    if (gSet.dimDMode[d] > 2) gSet.dimDMode[d] = 1;
+    if (gSet.dimDS[d] >= 1440) gSet.dimDS[d] = gSet.dimStart;
+    if (gSet.dimDE[d] >= 1440) gSet.dimDE[d] = gSet.dimEnd;
+  }
   if (gSet.alTime >= 1440) gSet.alTime = DEFAULT_ALARM_TIME;
   gSet.alDays &= 0x7F;
   if (gSet.sleigh > 2) gSet.sleigh = DEFAULT_SLEIGH;
@@ -258,6 +280,16 @@ static void settingsSave() {
   prefs.putUChar("diml", gSet.dimLevel);
   prefs.putBool("dimtv", gSet.dimTv);
   prefs.putBool("dimoff", gSet.dimOff);
+  prefs.putBool("dimdays", gSet.dimDays);
+  {
+    uint8_t b[35];
+    for (int d = 0; d < 7; d++) {
+      b[d * 5] = gSet.dimDMode[d];
+      b[d * 5 + 1] = gSet.dimDS[d] & 0xFF; b[d * 5 + 2] = gSet.dimDS[d] >> 8;
+      b[d * 5 + 3] = gSet.dimDE[d] & 0xFF; b[d * 5 + 4] = gSet.dimDE[d] >> 8;
+    }
+    prefs.putBytes("dimdt", b, sizeof(b));
+  }
   prefs.putBool("auto", gSet.autoOn);
   prefs.putBool("arnd", gSet.autoRnd);
   prefs.putUInt("amask", (uint32_t)gSet.autoMask);

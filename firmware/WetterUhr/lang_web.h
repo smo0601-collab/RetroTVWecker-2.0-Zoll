@@ -47,6 +47,18 @@
   X(W_DIM_WAIT,   "wartet: ", "waiting: ", "en attente : ", "en espera: ", "in attesa: ") \
   X(W_DIM_FMT,    "%u %% von %s bis %s", "%u %% from %s to %s", "%u %% de %s à %s", "%u %% de %s a %s", "%u %% dalle %s alle %s") \
   X(W_WITH_TV,    ", mit Testbild", ", with test card", ", avec mire", ", con carta de ajuste", ", con monoscopio") \
+  X(W_DD_CB,      "F&uuml;r jeden Wochentag einzeln einstellen", "Set each weekday separately", "R&eacute;gler chaque jour s&eacute;par&eacute;ment", \
+                  "Ajustar cada d&iacute;a por separado", "Impostare ogni giorno separatamente") \
+  X(W_DD_MODE,    "Nachts", "At night", "La nuit", "De noche", "Di notte") \
+  X(W_DD_M0,      "nichts", "nothing", "rien", "nada", "niente") \
+  X(W_DD_M1,      "dimmen", "dim", "att&eacute;nuer", "atenuar", "attenuare") \
+  X(W_DD_M2,      "Display aus", "display off", "&eacute;cran &eacute;teint", "pantalla apagada", "display spento") \
+  X(W_DD_OFFS,    "aus", "off", "&eacute;teint", "apagada", "spento") \
+  X(W_DD_HINT,    "Je Wochentag: Ein Fenster &uuml;ber Mitternacht geh&ouml;rt zum Tag, an dem es beginnt (Fr 23:00&ndash;08:00 gilt bis Samstag fr&uuml;h). Helligkeit und Testbild gelten f&uuml;r alle Tage; &bdquo;Dimmen ab/zur&uuml;ck&ldquo; und &bdquo;Display aus&ldquo; oben werden dann nicht benutzt.", \
+                  "Per weekday: a window across midnight belongs to the day it starts (Fri 23:00&ndash;08:00 lasts until Saturday morning). Brightness and test card apply to all days; the times and &ldquo;display off&rdquo; above are then not used.", \
+                  "Par jour : une plage qui passe minuit appartient au jour o&ugrave; elle commence (ven 23:00&ndash;08:00 dure jusqu'au samedi matin). Luminosit&eacute; et mire valent pour tous les jours ; les heures et &laquo; &eacute;cran &eacute;teint &raquo; ci-dessus ne servent alors plus.", \
+                  "Por d&iacute;a: una franja que pasa la medianoche pertenece al d&iacute;a en que empieza (vie 23:00&ndash;08:00 dura hasta el s&aacute;bado por la ma&ntilde;ana). Brillo y carta de ajuste valen para todos los d&iacute;as; las horas y &laquo;pantalla apagada&raquo; de arriba ya no se usan.", \
+                  "Per giorno: una fascia oltre la mezzanotte appartiene al giorno in cui inizia (ven 23:00&ndash;08:00 vale fino a sabato mattina). Luminosit&agrave; e monoscopio valgono per tutti i giorni; gli orari e &laquo;display spento&raquo; sopra non vengono pi&ugrave; usati.") \
   X(W_WITH_OFF,   ", Display aus", ", display off", ", écran éteint", ", pantalla apagada", ", display spento") \
   X(W_DIMOFF_CB,  "Display im Zeitfenster ganz ausschalten (statt dimmen)", "Switch the display off completely in the window (instead of dimming)", \
                   "Éteindre complètement l'écran pendant la plage (au lieu d'atténuer)", "Apagar la pantalla por completo en la franja (en lugar de atenuar)", \

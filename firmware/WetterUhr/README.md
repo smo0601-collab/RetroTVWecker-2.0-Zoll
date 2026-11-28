@@ -275,6 +275,11 @@ dazu die Helligkeit waehrend der Dimmung (5-100 %). Beispiel: 22:00 bis 07:00 mi
   die Uhr dann das Testbild (Design 15) statt des gewaehlten Designs, auch wenn der automatische Design-Wechsel an
   ist. Am Ende des Fensters kehrt sie zum gewaehlten Design zurueck. Ein Tipp auf den Touch-Taster waehlt nachts
   das naechste Design fuer den Tag, das Testbild bleibt bis zum Fensterende. Standard: `DEFAULT_DIM_TESTCARD`.
+- **Display aus:** Haken "Display im Zeitfenster ganz ausschalten". Zu Beginn aus, am Ende wieder an; eine
+  Beruehrung, der Browser oder der Wecker schalten es zwischendurch ein (dann bis zum naechsten Fenster).
+- **Je Wochentag:** Haken "Fuer jeden Wochentag einzeln einstellen". Dann gilt eine Tabelle Mo-So mit je
+  "nichts", "dimmen" oder "Display aus" und eigener Beginn- und Endzeit. Ein Fenster ueber Mitternacht gehoert
+  zum Tag, an dem es beginnt (Fr 23:00-08:00 gilt bis Samstag frueh). Helligkeit und Testbild gelten fuer alle Tage.
 - Standardwerte: `DEFAULT_DIM_*` in `config.h`.
 
 ## Dimmung: was geht und was nicht
