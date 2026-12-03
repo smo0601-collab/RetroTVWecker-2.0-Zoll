@@ -66,9 +66,9 @@ static uint8_t gLang = L_DE;
   X(D_BLUE,         "BLAU", "BLUE", "BLEU", "AZUL", "BLU") \
   X(D_SET_N,        "SATZ %u", "SET %u", "SET %u", "SET %u", "SET %u") \
   X(D_BREAK,        "PAUSE", "BREAK", "PAUSE", "DESCANSO", "PAUSA") \
-  X(D_AT_11,        "BEI 11 PUNKTEN", "AT 11 POINTS", "A 11 POINTS", "A 11 PUNTOS", "A 11 PUNTI") \
+  X(D_AT_8,         "BEI 8 PUNKTEN", "AT 8 POINTS", "A 8 POINTS", "A 8 PUNTOS", "A 8 PUNTI") \
   X(D_CHANGE_ENDS,  "SEITENWECHSEL", "CHANGE ENDS", "CHANGEMENT", "CAMBIO DE LADO", "CAMBIO CAMPO") \
-  X(D_SET3_AT_11,   "SATZ 3 - BEI 11 PUNKTEN", "SET 3 - AT 11 POINTS", "SET 3 - A 11 POINTS", "SET 3 - A 11 PUNTOS", "SET 3 - A 11 PUNTI") \
+  X(D_SET3_AT_8,    "SATZ 3 - BEI 8 PUNKTEN", "SET 3 - AT 8 POINTS", "SET 3 - A 8 POINTS", "SET 3 - A 8 PUNTOS", "SET 3 - A 8 PUNTI") \
   X(D_WINS,         "SIEG %s", "%s WINS", "VICTOIRE %s", "GANA %s", "VINCE %s") \
   X(D_SETS_SCORE,   "%u:%u SAETZE", "%u:%u SETS", "%u:%u SETS", "%u:%u SETS", "%u:%u SET") \
   X(D_SETPOINT,     "SATZBALL", "SET POINT", "BALLE DE SET", "PUNTO DE SET", "SET POINT") \

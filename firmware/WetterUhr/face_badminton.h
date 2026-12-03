@@ -1,14 +1,15 @@
 #pragma once
 /*
-  face_badminton.h - Zifferblatt "Badminton" (Zaehlweise nach den Badminton-Regeln)
+  face_badminton.h - Zifferblatt "Badminton" (neue Zaehlweise 3x15 des Weltverbands BWF)
   Seitenansicht einer Halle mit Publikum: zwei Spieler (Rot und Blau) spielen ein Match ueber
   bis zu drei Saetze. Gezaehlt wird wie im echten Spiel:
     - Rallye-Punkt-System: jeder Ballwechsel gibt einen Punkt, egal wer aufgeschlagen hat
-    - ein Satz geht bis 21 Punkte mit 2 Punkten Vorsprung; bei 29:29 entscheidet der naechste Punkt
+    - ein Satz geht bis 15 Punkte; ab 14:14 braucht es 2 Punkte Vorsprung, bei 20:20 entscheidet der
+      naechste Punkt (spaetestens bei 21 ist Schluss)
     - zwei gewonnene Saetze gewinnen das Match (bei 1:1 entscheidet der dritte Satz)
     - wer den Ballwechsel gewinnt, schlaegt auf; den neuen Satz beginnt der Gewinner des vorigen
     - Aufschlag von rechts bei geradem eigenem Punktestand, von links bei ungeradem ("R"/"L")
-    - bei 11 Punkten Pause; nach jedem Satz und im dritten Satz bei 11 Punkten Seitenwechsel
+    - bei 8 Punkten Pause; nach jedem Satz und im dritten Satz bei 8 Punkten Seitenwechsel
   Spannung:
     - verschiedene Schlaege: Clear (hoch und weit), Drop (kurz hinters Netz), Smash im Sprung mit
       Geschwindigkeitsanzeige, Drive (flach und schnell), Netzball, Lift; der Gegner antwortet passend
@@ -52,7 +53,7 @@ enum : uint8_t { E_RET, E_WIN, E_NET, E_OUT, E_CH_IN, E_CH_OUT };
 struct Flight { float sx, sy, ex, ey, H; uint32_t t0; uint16_t T; uint8_t shot, end; };
 
 enum : uint8_t { ST_RALLY, ST_REST, ST_BANNER, ST_SWAP };
-enum : uint8_t { BK_PAUSE, BK_SWAP11, BK_GAME, BK_MATCH };
+enum : uint8_t { BK_PAUSE, BK_SWAP8, BK_GAME, BK_MATCH };
 enum : uint8_t { ACT_SERVE, ACT_NEWGAME };
 
 static Flight   fl;
@@ -113,6 +114,7 @@ static bool loadSaved() {
   pts[0] = v.p0; pts[1] = v.p1; games[0] = v.g0; games[1] = v.g1; gameNo = v.gameNo; server = v.server;
   figAt[0] = v.fig0; figAt[1] = (uint8_t)(1 - v.fig0); setFirstWinner = v.firstW; intervalDone = v.interval != 0;
   streak = v.streak; setBias = (v.bias > 0.1f && v.bias < 0.9f) ? v.bias : 0.5f;
+  if (pts[0] >= 21 && pts[1] >= 21) pts[0] = pts[1] = 20;           // Stand nach alter Zaehlung (bis 30): 20:20
   return true;
 }
 
@@ -120,10 +122,10 @@ static float dirOf(int side) { return side == 0 ? 1.0f : -1.0f; }
 static int   slotOf(int fig) { return figAt[0] == fig ? 0 : 1; }
 static const char* figName(int f) { return f == 0 ? TR(D_RED) : TR(D_BLUE); }
 
-// Satzgewinn: 21 mit 2 Punkten Vorsprung, bei 29:29 gewinnt 30
+// Satzgewinn: 15 mit 2 Punkten Vorsprung (ab 14:14 Verlaengerung), bei 20:20 gewinnt 21
 static bool gameWon(int f) {
   const int a = pts[f], b = pts[1 - f];
-  return (a >= 21 && a - b >= 2) || a >= 30;
+  return (a >= 15 && a - b >= 2) || a >= 21;
 }
 // Haette Figur f mit dem naechsten Punkt den Satz?
 static bool gamePoint(int f) {
@@ -429,9 +431,9 @@ static void afterPoint(uint32_t now) {
     }
     return;
   }
-  if (!intervalDone && (pts[f] >= 11 || pts[o] >= 11)) {            // Pause bei 11 Punkten
+  if (!intervalDone && (pts[f] >= 8 || pts[o] >= 8)) {              // Pause bei 8 Punkten
     intervalDone = true;
-    if (gameNo == 3) setBanner(BK_SWAP11, now, 2000);
+    if (gameNo == 3) setBanner(BK_SWAP8, now, 2000);
     else             setBanner(BK_PAUSE, now, 1800);
     return;
   }
@@ -455,7 +457,7 @@ static void finishSwap(uint32_t now) {
 static void bannerEnd(uint32_t now) {
   switch (bannerKind) {
     case BK_PAUSE: startServe(now); break;
-    case BK_SWAP11: beginSwap(ACT_SERVE); break;
+    case BK_SWAP8: beginSwap(ACT_SERVE); break;
     case BK_GAME: beginSwap(ACT_NEWGAME); break;
     default: newMatch(now); break;
   }
@@ -685,7 +687,7 @@ static void draw(const FaceCtx& c) {
         const bool mb = games[gp] == 1;
         snprintf(b, sizeof(b), "%s %s", mb ? TR(D_MATCHPOINT) : TR(D_SETPOINT), figName(gp));
         if ((now / 400) & 1) txtS(80 - txtw(b) / 2, 38, b, gp == 0 ? W_SHIRT_L : W_SHIRT_R, W_SH);
-      } else if (pts[0] >= 20 && pts[0] == pts[1]) {
+      } else if (pts[0] >= 14 && pts[0] == pts[1]) {
         txtS(80 - txtw(TR(D_DEUCE)) / 2, 38, TR(D_DEUCE), W_GOLD, W_SH);
       } else if (st == ST_RALLY && rally >= 5) {
         snprintf(b, sizeof(b), TR(D_RALLY_N), rally);
@@ -699,8 +701,8 @@ static void draw(const FaceCtx& c) {
     char t[20], d[32];
     uint8_t tcol = W_GOLD;
     switch (bannerKind) {
-      case BK_PAUSE:  snprintf(t, sizeof(t), "%s", TR(D_BREAK)); snprintf(d, sizeof(d), "%s", TR(D_AT_11)); break;
-      case BK_SWAP11: snprintf(t, sizeof(t), "%s", TR(D_CHANGE_ENDS)); snprintf(d, sizeof(d), "%s", TR(D_SET3_AT_11)); break;
+      case BK_PAUSE:  snprintf(t, sizeof(t), "%s", TR(D_BREAK)); snprintf(d, sizeof(d), "%s", TR(D_AT_8)); break;
+      case BK_SWAP8: snprintf(t, sizeof(t), "%s", TR(D_CHANGE_ENDS)); snprintf(d, sizeof(d), "%s", TR(D_SET3_AT_8)); break;
       case BK_GAME:   snprintf(t, sizeof(t), TR(D_SET_N), gameNo);
                       snprintf(d, sizeof(d), "%s %u:%u", figName(gameWinner), pts[gameWinner], pts[1 - gameWinner]); break;
       default:        snprintf(t, sizeof(t), TR(D_WINS), figName(gameWinner));

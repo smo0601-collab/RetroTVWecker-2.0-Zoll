@@ -4,6 +4,19 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.03-1 - Badminton: neue Zaehlweise 3x15
+
+Das Design "Badminton" zaehlt jetzt nach der neuen Zaehlweise des Weltverbands (3x15):
+- weiterhin zwei Gewinnsaetze im Rallye-Punkt-System, ein Satz geht aber nur bis 15 Punkte
+- ab 14:14 gewinnt, wer zuerst 2 Punkte Vorsprung hat; bei 20:20 entscheidet der naechste Punkt (hoechstens 21)
+- die Pause in der Satzmitte kommt bei 8 Punkten (bisher 11), im dritten Satz wird dort die Seite gewechselt
+- "VERLAENGERUNG" erscheint ab 14:14 (bisher 20:20)
+- unveraendert: Seitenwechsel nach jedem Satz, der Satzgewinner schlaegt im naechsten Satz zuerst auf
+Ein gesichertes Match nach alter Zaehlung laeuft weiter; steht dort schon ein Satzgewinn nach neuer Zaehlung
+(z. B. 16:12), wird der Satz beim naechsten Anzeigen abgeschlossen.
+
+Geaenderte Dateien: `face_badminton.h`, `lang.h`, `README.md`, `config.h`, `CHANGELOG.md`
+
 ## 2026.11.28-1 - Zeitplan-Dimmung je Wochentag
 
 - Neu (Browser > Anzeige > Zeitplan-Dimmung): "Fuer jeden Wochentag einzeln einstellen". Fuer jeden Tag waehlbar:
