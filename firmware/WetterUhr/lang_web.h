@@ -63,11 +63,14 @@
   X(W_DIMOFF_CB,  "Display im Zeitfenster ganz ausschalten (statt dimmen)", "Switch the display off completely in the window (instead of dimming)", \
                   "Éteindre complètement l'écran pendant la plage (au lieu d'atténuer)", "Apagar la pantalla por completo en la franja (en lugar de atenuar)", \
                   "Spegnere del tutto il display nella fascia (invece di attenuare)") \
-  X(W_DIMOFF_HINT, "Display aus: zu Beginn des Fensters geht das Display aus, am Ende wieder an. Eine Ber&uuml;hrung oder der Wecker schaltet es zwischendurch ein; es bleibt dann bis zum n&auml;chsten Fenster an.", \
-                  "Display off: the display turns off at the start of the window and back on at the end. A touch or the alarm turns it on in between; it then stays on until the next window.", \
-                  "Écran éteint : l'écran s'éteint au début de la plage et se rallume à la fin. Un toucher ou le réveil le rallume entre-temps ; il reste alors allumé jusqu'à la prochaine plage.", \
-                  "Pantalla apagada: se apaga al inicio de la franja y se enciende al final. Un toque o la alarma la encienden entretanto; sigue encendida hasta la próxima franja.", \
-                  "Display spento: si spegne all'inizio della fascia e si riaccende alla fine. Un tocco o la sveglia lo riaccendono nel frattempo; resta acceso fino alla fascia successiva.") \
+  X(W_DIMOFF_HINT, "Display aus: zu Beginn des Fensters geht das Display aus, am Ende wieder an. Eine Ber&uuml;hrung schaltet es f&uuml;r 10 Sekunden mit der Kurz-Helligkeit ein; eine zweite Ber&uuml;hrung in dieser Zeit l&auml;sst es bis zum n&auml;chsten Fenster an (ebenso der Wecker).", \
+                  "Display off: the display turns off at the start of the window and back on at the end. A touch turns it on for 10 seconds at the short-on brightness; a second touch within that time keeps it on until the next window (so does the alarm).", \
+                  "Écran éteint : l'écran s'éteint au début de la plage et se rallume à la fin. Un toucher l'allume 10 secondes avec la luminosité courte ; un second toucher pendant ce temps le laisse allumé jusqu'à la prochaine plage (de même le réveil).", \
+                  "Pantalla apagada: se apaga al inicio de la franja y se enciende al final. Un toque la enciende 10 segundos con el brillo breve; un segundo toque en ese tiempo la deja encendida hasta la próxima franja (igual que la alarma).", \
+                  "Display spento: si spegne all'inizio della fascia e si riaccende alla fine. Un tocco lo accende per 10 secondi con la luminosità breve; un secondo tocco in quel tempo lo lascia acceso fino alla fascia successiva (così anche la sveglia).") \
+  X(W_PEEK_LBL,   "Ber&uuml;hrung bei &bdquo;Display aus&ldquo;: 10 s einschalten mit Helligkeit (5&ndash;10 %)", "Touch during &ldquo;display off&rdquo;: on for 10 s at brightness (5&ndash;10 %)", \
+                  "Toucher pendant &laquo; écran éteint &raquo; : 10 s avec luminosité (5&ndash;10 %)", "Toque con &laquo;pantalla apagada&raquo;: 10 s con brillo (5&ndash;10 %)", \
+                  "Tocco con &laquo;display spento&raquo;: 10 s con luminosità (5&ndash;10 %)") \
   X(W_OFF,        "aus", "off", "désactivé", "apagado", "spento") \
   X(W_ON,         "an", "on", "allumé", "encendido", "acceso") \
   X(W_R_DIM,      "Dimmung", "Dimming", "Atténuation", "Atenuación", "Attenuazione") \
@@ -155,12 +158,12 @@
                   "Il pulsante passa al radar voli e fa comparire subito un UFO.") \
   X(W_AQUA,       "Aquarium", "Aquarium", "Aquarium", "Acuario", "Acquario") \
   X(W_FEED,       "Fische f&uuml;ttern", "Feed the fish", "Nourrir les poissons", "Dar de comer a los peces", "Dai da mangiare ai pesci") \
-  X(W_VISIT,      "Besuch: Seeschlange / U-Boot", "Visitor: sea serpent / submarine", "Visite : serpent de mer / sous-marin", "Visita: serpiente marina / submarino", "Visita: serpente marino / sottomarino") \
-  X(W_AQUA_HINT,  "Beide Kn&ouml;pfe schalten auf das Aquarium. Der Besuch kommt sonst von selbst alle paar Minuten, abwechselnd Seeschlange und U-Boot.", \
-                  "Both buttons switch to the aquarium. Otherwise a visitor comes by itself every few minutes, alternating sea serpent and submarine.", \
-                  "Les deux boutons passent à l'aquarium. Sinon une visite arrive d'elle-même toutes les quelques minutes, serpent de mer et sous-marin en alternance.", \
-                  "Ambos botones cambian al acuario. Si no, la visita llega sola cada pocos minutos, alternando serpiente marina y submarino.", \
-                  "Entrambi i pulsanti passano all'acquario. Altrimenti la visita arriva da sola ogni pochi minuti, alternando serpente marino e sottomarino.") \
+  X(W_VISIT,      "Besuch: Seeschlange / U-Boot / Hai / Taucher", "Visitor: sea serpent / submarine / shark / diver", "Visite : serpent de mer / sous-marin / requin / plongeur", "Visita: serpiente marina / submarino / tiburón / buzo", "Visita: serpente marino / sottomarino / squalo / sub") \
+  X(W_AQUA_HINT,  "Beide Kn&ouml;pfe schalten auf das Aquarium. Der Besuch kommt sonst von selbst alle paar Minuten, der Reihe nach Seeschlange, U-Boot, Hai und Taucher.", \
+                  "Both buttons switch to the aquarium. Otherwise a visitor comes by itself every few minutes, in turn sea serpent, submarine, shark and diver.", \
+                  "Les deux boutons passent à l'aquarium. Sinon une visite arrive d'elle-même toutes les quelques minutes, tour à tour serpent de mer, sous-marin, requin et plongeur.", \
+                  "Ambos botones cambian al acuario. Si no, la visita llega sola cada pocos minutos, por turnos serpiente marina, submarino, tiburón y buzo.", \
+                  "Entrambi i pulsanti passano all'acquario. Altrimenti la visita arriva da sola ogni pochi minuti, a turno serpente marino, sottomarino, squalo e sub.") \
   X(W_H_LOOK,     "Darstellung", "Appearance", "Présentation", "Presentación", "Aspetto") \
   X(W_SHOW_SEC,   "Sekunden anzeigen", "Show seconds", "Afficher les secondes", "Mostrar segundos", "Mostra i secondi") \
   X(W_ORIENT,     "Ausrichtung", "Orientation", "Orientation", "Orientación", "Orientamento") \

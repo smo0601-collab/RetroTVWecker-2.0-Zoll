@@ -140,7 +140,7 @@ sind eigene Erfindungen im Retro-Stil.
 | 16 | Dackelwelpe | Schwarz-brauner Dackelwelpe jagt auf der Wiese einem Ball nach, setzt sich, schnueffelt, bellt zur vollen Minute "WUFF!"; Tag und Nacht |
 | 17 | Flugradar | Radarschirm mit echten Flugzeugen im Umkreis (siehe unten); optional ab und zu ein UFO |
 | 18 | Traumsand | Ein erfundener Wicht auf einer Wolke streut goldenen Sand, Sterne, Mondsichel, Sternschnuppe; Sandschauer zur vollen Minute |
-| 19 | Aquarium | Korallenriff mit Farbverlauf, Lichtstrahlen und tanzenden Lichtmustern auf dem Sand, Korallen, Seeanemone, wogender Seetang, Seestern, Schatztruhe (klappt ab und zu auf). Clownfische (verstecken sich in der Anemone), Doktorfische, Segelflosser, Kugelfisch, Neon-Schwarm, Qualle, Krebs. Fuettern zur vollen und halben Stunde und per Knopf. Alle paar Minuten Besuch, abwechselnd: eine freundliche Seeschlange (die Fische fliehen, der Kugelfisch blaest sich auf, der Krebs versteckt sich) oder ein Forschungs-U-Boot mit Scheinwerfer, das anhaelt und "PING" macht. Knoepfe unter Anzeige > Extras: "Fische fuettern", "Besuch: Seeschlange / U-Boot" |
+| 19 | Aquarium | Korallenriff mit Farbverlauf, Lichtstrahlen und tanzenden Lichtmustern auf dem Sand, Korallen, Seeanemone, wogender Seetang, Seestern, Schatztruhe (klappt ab und zu auf). Clownfische (verstecken sich in der Anemone), Doktorfische, Segelflosser, Kugelfisch, Neon-Schwarm, Qualle, Krebs. Fuettern zur vollen und halben Stunde und per Knopf. Alle paar Minuten Besuch, der Reihe nach: eine freundliche Seeschlange (die Fische fliehen, der Kugelfisch blaest sich auf, der Krebs versteckt sich), ein Forschungs-U-Boot mit Scheinwerfer, das anhaelt und "PING" macht, ein Hai (die Fische fliehen) und ein Taucher, der in der Mitte anhaelt und mit Blitz fotografiert (die Fische kommen neugierig naeher). Knoepfe unter Anzeige > Extras: "Fische fuettern", "Besuch: Seeschlange / U-Boot / Hai / Taucher" |
 | 20 | ISS-Tracker | Weltkarte mit Tag/Nacht und der echten ISS-Position (Abruf alle 5 s von open-notify.org); optional Weihnachtsschlitten (siehe unten) |
 | 21 | Sonne und Mond | Tagesdiagramm der Hoehe von Sonne und Mond, Auf-/Untergang, Mondphase; ohne Internet aus Standort und Uhrzeit gerechnet |
 | 22 | Weihnachten | Verschneite Winternacht, geschmueckter Tannenbaum mit blinkenden Lichtern, Geschenke, Schneefall; Countdown bis Heiligabend 18 Uhr (Tage und Std:Min:Sek), der Adventskranz zuendet an jedem Adventssonntag eine Kerze mehr; am 24. ab 18 Uhr bis 26.12. "FROHE WEIHNACHTEN"; zur vollen Minute Lauflicht am Baum |
@@ -275,8 +275,10 @@ dazu die Helligkeit waehrend der Dimmung (5-100 %). Beispiel: 22:00 bis 07:00 mi
   die Uhr dann das Testbild (Design 15) statt des gewaehlten Designs, auch wenn der automatische Design-Wechsel an
   ist. Am Ende des Fensters kehrt sie zum gewaehlten Design zurueck. Ein Tipp auf den Touch-Taster waehlt nachts
   das naechste Design fuer den Tag, das Testbild bleibt bis zum Fensterende. Standard: `DEFAULT_DIM_TESTCARD`.
-- **Display aus:** Haken "Display im Zeitfenster ganz ausschalten". Zu Beginn aus, am Ende wieder an; eine
-  Beruehrung, der Browser oder der Wecker schalten es zwischendurch ein (dann bis zum naechsten Fenster).
+- **Display aus:** Haken "Display im Zeitfenster ganz ausschalten". Zu Beginn aus, am Ende wieder an. Eine
+  Beruehrung schaltet es fuer 10 Sekunden mit der Kurz-Helligkeit (5-10 %, einstellbar) ein, danach geht es
+  wieder aus. Eine zweite Beruehrung in diesen 10 Sekunden laesst es bis zum naechsten Fenster an; der Wecker
+  schaltet es ebenfalls ein.
 - **Je Wochentag:** Haken "Fuer jeden Wochentag einzeln einstellen". Dann gilt eine Tabelle Mo-So mit je
   "nichts", "dimmen" oder "Display aus" und eigener Beginn- und Endzeit. Ein Fenster ueber Mitternacht gehoert
   zum Tag, an dem es beginnt (Fr 23:00-08:00 gilt bis Samstag frueh). Helligkeit und Testbild gelten fuer alle Tage.

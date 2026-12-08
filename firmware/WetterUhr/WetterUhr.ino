@@ -453,8 +453,15 @@ static bool sleighNow() {
   return t.tm_mon == 11 && t.tm_mday <= 26;
 }
 
-// Helligkeit, die aktuell gelten soll (Zeitfenster hat Vorrang vor dem Schieberegler)
+// Kurz-Einschalten im Zeitfenster "Display aus": eine Beruehrung schaltet das Display fuer PEEK_MS mit
+// gSet.peekPct (5..10 %) ein, danach geht es wieder aus. Eine zweite Beruehrung in dieser Zeit laesst es an.
+static const uint32_t PEEK_MS = 10000;
+static uint32_t gPeekUntil = 0;          // 0 = kein Kurz-Einschalten
+static bool     gOffBySched = false;     // Display wurde vom Zeitplan ausgeschaltet
+
+// Helligkeit, die aktuell gelten soll (Kurz-Einschalten, dann Zeitfenster, dann Schieberegler)
 static uint8_t effectiveBright() {
+  if (gPeekUntil) return gSet.peekPct;
   return gDimActive ? gSet.dimLevel : gSet.bright;
 }
 
@@ -549,16 +556,21 @@ static void enterStandby();
 static void startWake();
 static void dimTick(uint32_t now, bool force) {
   static uint32_t last = 0;
-  static bool offBySchedule = false;                 // Display wurde vom Zeitplan ausgeschaltet
+  bool& offBySchedule = gOffBySched;
   static bool lastOffSet = false;                    // Einstellung "Display aus" beim letzten Durchlauf
   if (!force && now - last < 1000) return;
   last = now;
   const uint8_t mode = dimModeNow();
   const bool want = mode != 0, offNow = mode == 2;
+  if (gPeekUntil && (!offNow || standby)) gPeekUntil = 0;              // Fenster vorbei: Kurz-Einschalten endet
+  if (gPeekUntil && (int32_t)(now - gPeekUntil) >= 0) {                 // 10 s um: wieder aus
+    gPeekUntil = 0;
+    if (!gAlarmRinging) { enterStandby(); offBySchedule = true; lastOffSet = true; return; }
+  }
   // Display ganz aus statt dimmen: zu Beginn des Fensters aus, am Ende wieder an. Wer es zwischendurch per
   // Beruehrung, Browser oder Wecker einschaltet, behaelt es bis zum naechsten Fenster. Wird die Einstellung
   // waehrend des Fensters eingeschaltet, geht das Display gleich aus; wird sie ausgeschaltet, gleich wieder an.
-  if (offBySchedule && !standby) offBySchedule = false;               // zwischendurch eingeschaltet
+  if (offBySchedule && !standby && !gPeekUntil) offBySchedule = false; // zwischendurch eingeschaltet
   if (offNow && !standby && (want != gDimActive || !lastOffSet)) { enterStandby(); offBySchedule = true; }
   else if (!offNow && offBySchedule) { offBySchedule = false; if (standby) startWake(); }
   lastOffSet = offNow;
@@ -962,7 +974,14 @@ static void touchTick(uint32_t now) {
       LOGR("Touch: Beruehrung erkannt (%lu)\n", (unsigned long)gTouchCount);
       if (gAlarmRinging) { alarmStop(); longDone = true; return; }   // klingelnder Wecker: nur abstellen
       if (gSet.bzTouch && !bz::busy()) bz::click();
-      if (standby) { startWake(); longDone = true; }   // Beruehrung weckt, ohne weitere Aktion
+      if (standby && gOffBySched) {                    // Zeitfenster "Display aus": nur kurz und dunkel einschalten
+        gPeekUntil = now + PEEK_MS; if (!gPeekUntil) gPeekUntil = 1;
+        startWake(); longDone = true;
+        LOGR("Kurz eingeschaltet (%u %%)\n", (unsigned)gSet.peekPct);
+      } else if (gPeekUntil) {                         // zweite Beruehrung: bleibt an (bis zum naechsten Fenster)
+        gPeekUntil = 0; gOffBySched = false; longDone = true;
+        if (HW_DIM) blApply(); else { themeApply(); needFull = true; }
+      } else if (standby) { startWake(); longDone = true; }   // Beruehrung weckt, ohne weitere Aktion
     }
   } else {
     hiSince = 0;

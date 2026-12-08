@@ -8,11 +8,16 @@
   eine Qualle pulsiert durchs Wasser, ein Krebs krabbelt ueber den Sand.
   Gefuettert wird automatisch zur vollen und halben Stunde, beim Einschalten des Designs und per
   Knopf im Browser. Beim Fuettern rieselt Futter von oben, die Fische schwimmen hin und fressen.
-  Besuch: Alle paar Minuten (oder per Knopf im Browser) kommt abwechselnd
+  Besuch: Alle paar Minuten (oder per Knopf im Browser) kommt der Reihe nach
     - eine freundliche Seeschlange (eigene Figur), die sich durchs Becken schlaengelt; die Fische
       fliehen, der Kugelfisch blaest sich auf, der Krebs versteckt sich,
     - ein kleines Forschungs-U-Boot mit Scheinwerfer, Bullaugen und Propeller; es haelt an,
-      sendet ein Sonar-"PING" und faehrt weiter.
+      sendet ein Sonar-"PING" und faehrt weiter,
+    - ein Hai, der langsam mit schlagender Schwanzflosse durchs Becken gleitet; die Fische fliehen,
+    - ein Taucher mit Flossen, Pressluftflasche und Blasenspur; er haelt in der Mitte an und
+      fotografiert (Blitz), die Fische kommen neugierig naeher.
+  Fische wenden nur bei deutlicher Bewegung in die andere Richtung und hoechstens alle 0,7 s
+  (kein Hin- und Herzappeln auf der Stelle).
   Uebergang: Eine Wasserlinie steigt von unten ueber den Schirm.
 */
 #include "faces_fx.h"
@@ -26,11 +31,12 @@ enum : uint8_t { A_W1 = 1, A_W2, A_W3, A_W4, A_W5, A_RAY, A_CAU, A_SAND, A_SAND2
                  A_CLOWN, A_WHITE, A_BLACK, A_TANG, A_TANG2, A_YEL, A_YEL2, A_ANG, A_ANG2, A_PUFF, A_PUFF2,
                  A_NEON, A_NEON2, A_JELLY, A_JELLY2, A_EYE, A_FOOD, A_CRAB, A_CRAB2,
                  A_SNAKE, A_SNAKE2, A_SNAKEB, A_SNEYE, A_SUB, A_SUB2, A_SUBW, A_BEAM, A_PROP,
+                 A_SHARK, A_SHARK2, A_SHARKB, A_TANK, A_SUIT, A_SUIT2, A_MASK, A_SKIN, A_FIN,
                  A_DIG, A_SH, A_DIM };
 
 static const int NF = 6, NFOOD = 24, NB = 12, NS = 8;
 enum { K_CLOWN, K_TANG, K_YELLOW, K_ANGEL, K_PUFF };
-struct Fish { float x, y, vx, vy, tx, ty; uint8_t kind; uint32_t retarget; };
+struct Fish { float x, y, vx, vy, tx, ty; uint8_t kind; uint32_t retarget; int8_t face; uint32_t flipOk; };
 struct Food { float x, y, vy; bool on; };
 struct Bub  { float x, y, vy; uint8_t r; bool on; };
 struct State { Fish fish[NF]; Food food[NFOOD]; Bub bub[NB]; float schX[NS], schY[NS]; int8_t SIN[256]; };   // gemeinsamer Speicher
@@ -48,11 +54,12 @@ static volatile bool feedReq = false;               // von der Weboberflaeche ge
 static volatile bool visitReq = false;              // Besuch sofort (Weboberflaeche)
 
 // Besuch (Seeschlange / U-Boot)
-enum { V_NONE, V_SNAKE, V_SUB };
+enum { V_NONE, V_SNAKE, V_SUB, V_SHARK, V_DIVER };
 static uint8_t  visit, nextKind;
 static uint32_t visitT, visitAt;
 static float    visDir;                              // +1 von links nach rechts, -1 umgekehrt
-static const uint32_t SNAKE_MS = 15000, SUB_MS = 17000;
+static const uint32_t SNAKE_MS = 15000, SUB_MS = 17000, SHARK_MS = 20000, DIVER_MS = 24000;
+static uint32_t visitMs(uint8_t v) { return v == V_SNAKE ? SNAKE_MS + 7000 : v == V_SUB ? SUB_MS : v == V_SHARK ? SHARK_MS : DIVER_MS; }
 
 static void requestFeed() { feedReq = true; }
 static void requestVisit() { visitReq = true; }
@@ -78,17 +85,22 @@ static void enter(uint32_t now) {
   pal(A_EYE, 10, 10, 20); pal(A_FOOD, 255, 190, 90); pal(A_CRAB, 230, 80, 60); pal(A_CRAB2, 170, 40, 30);
   pal(A_SNAKE, 70, 190, 120); pal(A_SNAKE2, 40, 130, 90); pal(A_SNAKEB, 210, 240, 150); pal(A_SNEYE, 255, 230, 60);
   pal(A_SUB, 255, 196, 40); pal(A_SUB2, 200, 140, 20); pal(A_SUBW, 170, 240, 255); pal(A_BEAM, 120, 200, 220); pal(A_PROP, 90, 90, 100);
+  pal(A_SHARK, 112, 128, 146); pal(A_SHARK2, 78, 90, 108); pal(A_SHARKB, 226, 232, 238);
+  pal(A_TANK, 250, 200, 40); pal(A_SUIT, 28, 36, 56); pal(A_SUIT2, 255, 120, 40); pal(A_MASK, 170, 240, 255);
+  pal(A_SKIN, 240, 190, 150); pal(A_FIN, 40, 200, 200);
   pal(A_DIG, 240, 252, 255); pal(A_SH, 4, 34, 70); pal(A_DIM, 150, 200, 235);
   for (int i = 0; i < 256; i++) SIN[i] = (int8_t)lroundf(sinf((float)i * 6.2831853f / 256.0f) * 127.0f);
   static const uint8_t KIND[NF] = {K_CLOWN, K_CLOWN, K_TANG, K_YELLOW, K_ANGEL, K_PUFF};
-  for (int i = 0; i < NF; i++)
-    fish[i] = {(float)(20 + rn(120)), (float)(48 + rn(40)), (rf() - 0.5f) * 14.0f, 0, 80, 70, KIND[i], now + rn(2000)};
+  for (int i = 0; i < NF; i++) {
+    fish[i] = {(float)(20 + rn(120)), (float)(48 + rn(40)), (rf() - 0.5f) * 14.0f, 0, 80, 70, KIND[i], now + rn(2000), 1, now};
+    fish[i].face = fish[i].vx >= 0 ? 1 : -1;
+  }
   for (int i = 0; i < NS; i++) { schX[i] = 80; schY[i] = 60; }
   for (int i = 0; i < NFOOD; i++) food[i].on = false;
   for (int i = 0; i < NB; i++) bub[i].on = false;
   lastT = now; nextBub = now; lastMm = 255; crabX = 30; crabV = 5; jellyX = 120; jellyY = 70; puff = 0;
   chestAt = now + 9000;
-  visit = V_NONE; visitAt = now + 45000 + (uint32_t)rn(45000); nextKind = (uint8_t)(rn(2) ? V_SNAKE : V_SUB);
+  visit = V_NONE; visitAt = now + 45000 + (uint32_t)rn(45000); nextKind = (uint8_t)(1 + rn(4));
   feedReq = true;                                    // beim Einschalten des Designs gibt es Futter
 }
 
@@ -115,7 +127,7 @@ static void hl(int x, int y, int d, int a, int b, uint8_t c) {   // waagerechte 
 static void vl(int x, int y, int d, int a, int y0, int h, uint8_t c) { fb->drawFastVLine(x + d * a, y + y0, h, c); }
 
 static void drawFish(const Fish& f, uint32_t now) {
-  const int d = f.vx >= 0 ? 1 : -1;
+  const int d = f.face >= 0 ? 1 : -1;
   const int x = (int)f.x, y = (int)f.y;
   const int wag = ((now / 140) & 1) ? 1 : 0;                       // Schwanzschlag
   switch (f.kind) {
@@ -242,6 +254,101 @@ static void drawSub(float t, uint32_t now) {
   }
 }
 
+// ---------- Besuch: Hai ----------
+static float sharkX(float t) { return visDir > 0 ? -12.0f + t * 13.0f : 172.0f - t * 13.0f; }   // Schnauze
+static void drawShark(float t, uint32_t now) {
+  (void)now;
+  const int d = visDir > 0 ? 1 : -1;
+  const int hx = (int)sharkX(t), cy = 58 + isin((int)(t * 30.0f)) * 3 / 127;
+  const int L = 50;
+  const int ph = (int)(t * 160.0f);                                            // Schwanzschlag
+  int tailY = cy;
+  for (int k = 0; k <= L; k++) {                                               // Koerper als senkrechte Streifen
+    const int x = hx - d * k;
+    int h;
+    if (k < 7) h = 1 + k * 5 / 7;
+    else if (k < 28) h = 6;
+    else h = 6 - (k - 28) * 5 / 22;
+    const int wag = k > 26 ? isin(ph - k * 6) * (k - 26) / 127 / 6 : 0;
+    const int y = cy + wag;
+    if (k == L) tailY = y;
+    fb->drawFastVLine(x, y - h, h + 1, k < 4 ? A_SHARK2 : A_SHARK);         // Ruecken
+    fb->drawFastVLine(x, y + 1, h > 1 ? h - 1 : 1, A_SHARKB);                // heller Bauch
+  }
+  // Rueckenflosse, Brustflosse, Schwanzflosse
+  fb->fillTriangle(hx - d * 17, cy - 5, hx - d * 29, cy - 5, hx - d * 27, cy - 15, A_SHARK2);
+  fb->fillTriangle(hx - d * 12, cy + 4, hx - d * 19, cy + 4, hx - d * 22, cy + 11, A_SHARK2);
+  const int tx = hx - d * L, tw = isin(ph - L * 6) * 3 / 127;
+  fb->fillTriangle(tx, tailY - 1, tx - d * 9, tailY - 12 + tw, tx - d * 4, tailY, A_SHARK2);
+  fb->fillTriangle(tx, tailY + 1, tx - d * 7, tailY + 8 + tw, tx - d * 3, tailY, A_SHARK2);
+  // Kiemen, Auge, Maul mit Zaehnchen
+  for (int g = 0; g < 3; g++) fb->drawFastVLine(hx - d * (10 + g * 2), cy - 3, 5, A_SHARK2);
+  fb->drawPixel(hx - d * 5, cy - 2, A_EYE);
+  fb->drawPixel(hx - d * 4, cy - 3, A_WHITE);
+  fb->drawFastHLine(d > 0 ? hx - 8 : hx + 3, cy + 2, 6, A_SHARK2);
+  for (int k = 0; k < 3; k++) fb->drawPixel(hx - d * (4 + k * 2), cy + 3, A_WHITE);
+}
+
+// ---------- Besuch: Taucher ----------
+static const float DIVER_SPD = 14.0f, DIVER_IN = 8.6f, DIVER_HOLD = 6.0f;
+static float diverX(float t) {
+  float s;
+  if (t < DIVER_IN) s = t * DIVER_SPD;
+  else if (t < DIVER_IN + DIVER_HOLD) s = DIVER_IN * DIVER_SPD;
+  else s = (t - DIVER_HOLD) * DIVER_SPD;
+  return visDir > 0 ? -40.0f + s : 200.0f - s;
+}
+static float diverY(float t) { return 66.0f + (float)isin((int)(t * 45.0f)) * 2.0f / 127.0f; }
+static void drawDiver(float t, uint32_t now) {
+  const int d = visDir > 0 ? 1 : -1;
+  const int x = (int)diverX(t), y = (int)diverY(t);
+  const bool hold = t >= DIVER_IN && t < DIVER_IN + DIVER_HOLD;
+  const int kick = isin((int)(t * (hold ? 60.0f : 140.0f))) * 3 / 127;       // Beinschlag (beim Anhalten langsam)
+  // Beine mit Flossen (hinten)
+  for (int w = 0; w < 2; w++) {
+    fb->drawLine(x - d * 11, y - 2 + w, x - d * 23, y - 3 + kick + w, A_SUIT);
+    fb->drawLine(x - d * 11, y + 1 + w, x - d * 23, y + 2 - kick + w, A_SUIT);
+  }
+  fb->fillTriangle(x - d * 22, y - 3 + kick, x - d * 31, y - 7 + kick, x - d * 31, y + kick, A_FIN);
+  fb->fillTriangle(x - d * 22, y + 3 - kick, x - d * 31, y - kick, x - d * 31, y + 7 - kick, A_FIN);
+  // Pressluftflasche auf dem Ruecken
+  fb->fillRoundRect(d > 0 ? x - 11 : x - 6, y - 10, 18, 6, 3, A_TANK);
+  fb->drawFastVLine(d > 0 ? x - 4 : x + 4, y - 10, 6, A_SUB2);               // Halteband
+  fb->fillRect(d > 0 ? x + 7 : x - 8, y - 9, 2, 3, A_PROP);                  // Ventil
+  // Rumpf im Neoprenanzug mit Streifen
+  fb->fillRoundRect(x - 12, y - 5, 25, 10, 4, A_SUIT);
+  fb->drawFastHLine(x - 10, y + 1, 20, A_SUIT2);
+  // Kopf mit Haube, Maske und Atemregler
+  const int hx = x + d * 15;
+  fb->fillCircle(hx, y - 2, 5, A_SUIT);
+  fb->fillRect(d > 0 ? hx + 1 : hx - 5, y - 5, 5, 4, A_PROP);               // Maskenrahmen
+  fb->fillRect(d > 0 ? hx + 2 : hx - 4, y - 4, 3, 2, A_MASK);               // Glas
+  fb->drawPixel(hx + d * 4, y - 1, A_SKIN);
+  fb->fillRect(d > 0 ? hx + 3 : hx - 4, y + 1, 2, 2, A_PROP);               // Atemregler
+  fb->drawLine(d > 0 ? x + 8 : x - 8, y - 8, hx + d * 3, y + 2, A_PROP);     // Schlauch
+  // Arm: beim Anhalten mit Kamera nach vorn, sonst am Koerper
+  if (hold) {
+    const int cx = x + d * 24, cyy = y + 5;
+    fb->drawLine(x + d * 8, y + 1, cx, cyy, A_SUIT); fb->drawLine(x + d * 8, y + 2, cx, cyy + 1, A_SUIT);
+    fb->fillRect(cx - 2, cyy - 2, 5, 4, A_PROP);
+    fb->drawPixel(cx + d * 2, cyy - 1, A_MASK);                                // Objektiv
+    const float st = t - DIVER_IN;                                            // zwei Fotos mit Blitz
+    for (int k = 0; k < 2; k++) {
+      const float ft = st - (1.6f + k * 2.4f);
+      if (ft >= 0.0f && ft < 0.35f) {
+        const int fx = cx + d * 4, r = 3 + (int)(ft * 30.0f);
+        fb->fillCircle(fx, cyy, r > 8 ? 8 : r, ft < 0.12f ? A_WHITE : A_BUBH);
+        for (int a = 0; a < 256; a += 32)
+          fb->drawLine(fx + isin(a + 64) * (r + 2) / 127, cyy + isin(a) * (r + 2) / 127,
+                       fx + isin(a + 64) * (r + 6) / 127, cyy + isin(a) * (r + 6) / 127, A_WHITE);
+      }
+    }
+  } else {
+    fb->drawLine(x + d * 6, y + 3, x - d * 3, y + 5, A_SUIT);
+  }
+  (void)now;
+}
+
 static void draw(const FaceCtx& c) {
   const uint32_t now = c.now;
   const float dt = frameDt(now, lastT);
@@ -254,14 +361,14 @@ static void draw(const FaceCtx& c) {
   // ---- Besuch planen ----
   if (visit == V_NONE && (visitReq || (int32_t)(now - visitAt) >= 0)) {
     visitReq = false;
-    visit = nextKind; nextKind = (uint8_t)(visit == V_SNAKE ? V_SUB : V_SNAKE);
+    visit = nextKind; nextKind = (uint8_t)(visit % 4 + 1);           // Seeschlange, U-Boot, Hai, Taucher
     visitT = now; visDir = rn(2) ? 1.0f : -1.0f;
   }
   const float vt = visit ? secs(now, visitT) : 0.0f;
-  if (visit && vt * 1000.0f > (visit == V_SNAKE ? SNAKE_MS + 7000 : SUB_MS)) {
+  if (visit && vt * 1000.0f > (float)visitMs(visit)) {
     visit = V_NONE; visitAt = now + 120000 + (uint32_t)rn(180000);
   }
-  const bool danger = visit == V_SNAKE;
+  const bool danger = visit == V_SNAKE || visit == V_SHARK;
   puff += ((danger ? 1.0f : 0.0f) - puff) * fminf(1.0f, dt * 2.0f);
 
   // ---- Wasser: Farbverlauf (gerastert), Lichtstrahlen ----
@@ -293,6 +400,7 @@ static void draw(const FaceCtx& c) {
 
   // ---- Besuch Seeschlange (hinter Riff und Fischen) ----
   if (visit == V_SNAKE) drawSnake(vt, now);
+  if (visit == V_SHARK) drawShark(vt, now);
 
   // ---- Sand mit Kaustik ----
   for (int y = 104; y < FB_H; y++)
@@ -398,7 +506,9 @@ static void draw(const FaceCtx& c) {
   }
 
   // ---- Fische ----
-  const float monX = visit == V_SNAKE ? (visDir > 0 ? -30.0f + vt * 15.0f : 190.0f - vt * 15.0f) : -999.0f;
+  const float monX = visit == V_SNAKE ? (visDir > 0 ? -30.0f + vt * 15.0f : 190.0f - vt * 15.0f)
+                   : visit == V_SHARK ? sharkX(vt) - visDir * 20.0f : -999.0f;
+  const bool diverHold = visit == V_DIVER && vt >= DIVER_IN && vt < DIVER_IN + DIVER_HOLD;
   for (int i = 0; i < NF; i++) {
     Fish& f = fish[i];
     float bd = 1e9f; int bi = -1;
@@ -410,10 +520,13 @@ static void draw(const FaceCtx& c) {
       }
     float sp = 13.0f + (float)(f.kind * 2);
     if (f.kind == K_PUFF) sp = 8.0f;
-    if (danger && fabsf(monX - f.x) < 70.0f) {                      // vor der Seeschlange fliehen
+    if (danger && fabsf(monX - f.x) < 70.0f) {                      // vor Seeschlange oder Hai fliehen
       f.tx = monX < f.x ? 152.0f : 8.0f; f.ty = f.kind == K_CLOWN ? 98.0f : 50.0f + (float)(i * 8);
       if (f.kind == K_CLOWN) f.tx = 40.0f;                          // Clownfische verstecken sich in der Anemone
       sp *= 2.4f;
+      f.retarget = now + 1500;
+    } else if (diverHold && f.kind != K_CLOWN) {                     // neugierig: zum Taucher schwimmen
+      f.tx = 80.0f + visDir * (44.0f + (float)((i % 3) * 13)); f.ty = 50.0f + (float)((i * 11) % 40);
       f.retarget = now + 1500;
     } else if (bi >= 0) {
       f.tx = food[bi].x; f.ty = food[bi].y; sp *= 1.9f;
@@ -428,6 +541,11 @@ static void draw(const FaceCtx& c) {
     f.vx += (wx - f.vx) * 3.0f * dt; f.vy += (wy - f.vy) * 3.0f * dt;
     if (d < 2.0f) { f.vx *= 0.9f; }
     f.x += f.vx * dt; f.y += f.vy * dt;
+    // Blickrichtung nur bei deutlicher Bewegung in die andere Richtung wechseln, und hoechstens alle 0,7 s
+    // (vorher wendete der Fisch bei jedem Vorzeichenwechsel von vx: Zappeln auf der Stelle)
+    if ((int32_t)(now - f.flipOk) >= 0 && ((f.face > 0 && f.vx < -4.0f) || (f.face < 0 && f.vx > 4.0f))) {
+      f.face = (int8_t)-f.face; f.flipOk = now + (danger ? 350 : 700);
+    }
     f.x = fcl(f.x, 10.0f, (float)FB_W - 10.0f);
     f.y = fcl(f.y, 44.0f, 99.0f);
     drawFish(f, now);
@@ -451,6 +569,10 @@ static void draw(const FaceCtx& c) {
   }
 
   // ---- U-Boot (vor den Fischen) ----
+  if (visit == V_DIVER) {
+    drawDiver(vt, now);
+    if (((now / 150) % 9) < 3 && ((now / 150) & 1)) addBubble(diverX(vt) + visDir * 18.0f, diverY(vt) - 6.0f, 1);
+  }
   if (visit == V_SUB) {
     drawSub(vt, now);
     if (((now / 120) % 3) == 0) addBubble(subX(vt) - visDir * 20.0f, 58.0f, 1);

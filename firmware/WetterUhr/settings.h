@@ -77,6 +77,7 @@ struct Settings {
   uint8_t  dimDMode[7];   // je Wochentag (0 = Sonntag ... 6 = Samstag): 0 kein Fenster, 1 dimmen, 2 Display aus
   uint16_t dimDS[7];      // Beginn (Minuten seit Mitternacht); ein Fenster ueber Mitternacht gehoert zum Starttag
   uint16_t dimDE[7];      // Ende
+  uint8_t  peekPct;    // Beruehrung bei "Display aus": 10 s mit dieser Helligkeit einschalten (5..10 %)
 };
 
 static Settings    gSet;
@@ -120,6 +121,7 @@ static void settingsLoad() {
   gSet.dimTv      = prefs.getBool("dimtv", DEFAULT_DIM_TESTCARD != 0);
   gSet.dimOff     = prefs.getBool("dimoff", false);
   gSet.dimDays    = prefs.getBool("dimdays", false);
+  gSet.peekPct    = prefs.getUChar("peekpct", 5);
   {                                                    // Tagestabelle: 7 x (Modus, Beginn, Ende) = 35 Bytes
     uint8_t b[35];
     if (prefs.getBytes("dimdt", b, sizeof(b)) == sizeof(b)) {
@@ -222,6 +224,7 @@ static void settingsLoad() {
   if (gSet.autoSec < 10 || gSet.autoSec > 86400) gSet.autoSec = DEFAULT_AUTO_SEC;
   if (gSet.dimStart >= 1440) gSet.dimStart = DEFAULT_DIM_START;
   if (gSet.dimEnd >= 1440)   gSet.dimEnd = DEFAULT_DIM_END;
+  if (gSet.peekPct < 5 || gSet.peekPct > 10) gSet.peekPct = 5;
   for (int d = 0; d < 7; d++) {
     if (gSet.dimDMode[d] > 2) gSet.dimDMode[d] = 1;
     if (gSet.dimDS[d] >= 1440) gSet.dimDS[d] = gSet.dimStart;
@@ -281,6 +284,7 @@ static void settingsSave() {
   prefs.putBool("dimtv", gSet.dimTv);
   prefs.putBool("dimoff", gSet.dimOff);
   prefs.putBool("dimdays", gSet.dimDays);
+  prefs.putUChar("peekpct", gSet.peekPct);
   {
     uint8_t b[35];
     for (int d = 0; d < 7; d++) {

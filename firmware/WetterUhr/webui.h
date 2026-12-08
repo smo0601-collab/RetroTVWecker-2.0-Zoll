@@ -805,7 +805,9 @@ static void handleRoot() {
   p += String(gSet.dimLevel);
   p += F("><label><input type=checkbox name=dimtv value=1"); chk(gSet.dimTv);
   p += F(">"); T(W_DIMTV_CB); p += F("</label><label><input type=checkbox name=dimoff value=1"); chk(gSet.dimOff);
-  p += F(">"); T(W_DIMOFF_CB); p += F("</label><small>"); T(W_DIM_HINT); p += F(" "); T(W_DIMOFF_HINT); p += F("</small>");
+  p += F(">"); T(W_DIMOFF_CB); p += F("</label><label>"); T(W_PEEK_LBL);
+  p += F("</label><input name=peek type=number min=5 max=10 value="); p += String(gSet.peekPct);
+  p += F("><small>"); T(W_DIM_HINT); p += F(" "); T(W_DIMOFF_HINT); p += F("</small>");
   // je Wochentag (Mo..So); ueberschreibt "Dimmen ab / zurueck" und "Display aus" von oben
   p += F("<label><input type=checkbox name=dimdays value=1 onchange=\"document.getElementById('ddt').style.display=this.checked?'':'none'\"");
   chk(gSet.dimDays);
@@ -1280,6 +1282,7 @@ static void handleSave() {
   n.dimTv = server.hasArg("dimtv");
   n.dimOff = server.hasArg("dimoff");
   n.dimDays = server.hasArg("dimdays");
+  { int v = server.arg("peek").toInt(); if (v >= 5 && v <= 10) n.peekPct = (uint8_t)v; }
   for (int d = 0; d < 7; d++) {
     const String ds(d);
     if (server.hasArg("ddm" + ds)) { int v = server.arg("ddm" + ds).toInt(); if (v >= 0 && v <= 2) n.dimDMode[d] = (uint8_t)v; }

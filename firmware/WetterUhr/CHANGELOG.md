@@ -4,6 +4,23 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.08-1 - Aquarium: ruhigere Fische, Hai und Taucher; Kurz-Einschalten bei "Display aus"
+
+- Aquarium: Fische wendeten bei jedem kleinen Richtungswechsel (z. B. kurz vor dem Ziel oder beim Fressen) und
+  zappelten so auf der Stelle mehrmals nach links und rechts. Jetzt wenden sie nur bei deutlicher Bewegung in die
+  andere Richtung und hoechstens alle 0,7 s (auf der Flucht 0,35 s). Am PC nachgezaehlt (10 Minuten, 6 Fische):
+  statt 8409 Richtungswechseln der Zeichnung noch 583.
+- Aquarium: zwei neue Besucher. Ein Hai gleitet mit schlagender Schwanzflosse durchs Becken (die Fische fliehen,
+  der Kugelfisch blaest sich auf). Ein Taucher mit Flossen, Pressluftflasche und Blasenspur haelt in der Mitte an
+  und fotografiert zweimal mit Blitz; die Fische kommen neugierig naeher. Reihenfolge: Seeschlange, U-Boot, Hai,
+  Taucher; der Browser-Knopf "Besuch" holt den naechsten sofort.
+- Zeitfenster "Display aus": Eine Beruehrung schaltet das Display jetzt nur fuer 10 Sekunden mit 5-10 % Helligkeit
+  ein (Browser > Anzeige > Zeitplan-Dimmung, Standard 5 %), danach geht es wieder aus. Eine zweite Beruehrung in
+  diesen 10 Sekunden laesst es bis zum naechsten Fenster an (wie bisher die erste). Der Wecker schaltet es wie
+  bisher normal ein.
+
+Geaenderte Dateien: `face_aqua.h`, `WetterUhr.ino`, `settings.h`, `webui.h`, `lang_web.h`, `README.md`, `config.h`, `CHANGELOG.md`
+
 ## 2026.12.03-1 - Badminton: neue Zaehlweise 3x15
 
 Das Design "Badminton" zaehlt jetzt nach der neuen Zaehlweise des Weltverbands (3x15):
