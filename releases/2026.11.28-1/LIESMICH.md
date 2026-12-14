@@ -1,7 +1,7 @@
 **Firmware 2026.11.28-1** (RetroCYD unverändert 4.0.3) – Zeitplan-Dimmung je Wochentag.
 
 ### Neu
-- **Dimmen oder Display aus je Wochentag:** Browser > Anzeige > Zeitplan-Dimmung, Häkchen „Für jeden Wochentag einzeln einstellen“. Für Montag bis Sonntag lässt sich jeweils wählen:
+- **Dimmen oder Display aus je Wochentag:** Browser > Helligkeit > Zeitplan-Dimmung, Häkchen „Für jeden Wochentag einzeln einstellen“. Für Montag bis Sonntag lässt sich jeweils wählen:
   - nichts, dimmen oder Display aus
   - mit eigener Beginn- und Endzeit
 - **Fenster über Mitternacht:** Es gehört zum Tag, an dem es beginnt. „Fr 23:00–08:00“ gilt also bis Samstag früh.

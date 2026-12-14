@@ -1,7 +1,7 @@
 **Firmware 2026.11.19-1** (RetroCYD unverändert 4.0.3) – Display im Zeitfenster ausschalten, Netz-Task auf Kern 0.
 
 ### Neu
-- **Display ganz aus statt dimmen:** Browser > Anzeige > Zeitplan-Dimmung, Häkchen „Display im Zeitfenster ganz ausschalten (statt dimmen)“.
+- **Display ganz aus statt dimmen:** Browser > Helligkeit > Zeitplan-Dimmung, Häkchen „Display im Zeitfenster ganz ausschalten (statt dimmen)“.
   - Zu Beginn des Fensters geht das Display aus, am Ende wieder an.
   - Eine Berührung, der Browser oder der Wecker schalten es zwischendurch ein. Es bleibt dann bis zum nächsten Fenster an.
   - Wetter, Wecker und Browser laufen währenddessen weiter.

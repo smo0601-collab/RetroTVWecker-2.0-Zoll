@@ -71,6 +71,7 @@ s.append(table([
   ['doppelt tippen', 'Laufschrift', 'Laufschrift'],
   ['1 s halten', 'Men&uuml;: <b>Spiele</b>, <b>Standby</b>, <b>Zur&uuml;ck</b>', 'Standby an/aus'],
   ['im Standby', 'jede Ber&uuml;hrung weckt', 'jede Ber&uuml;hrung weckt'],
+  ['nachts, Display aus', 'Ber&uuml;hrung: 10 s an mit 5&ndash;10 %; zweite Ber&uuml;hrung: bleibt an', 'wie CYD'],
   ['Wecker klingelt', 'jede Ber&uuml;hrung stellt ihn ab', 'jede Ber&uuml;hrung stellt ihn ab'],
 ], [32 * mm, 71 * mm, 71 * mm]))
 s.append(P('Resistiver Touch: mit dem Finger kurz etwas fester tippen. Nach dem Einschalten fragt das CYD <b>Uhr</b> oder <b>Spiele</b> (ohne Wahl nach 6 s die Uhr).', small))
@@ -80,7 +81,7 @@ s.append(table([
   ['Reiter', 'Was man dort findet'],
   ['Status', 'WLAN, Uhrzeit, Wetter, Design, Speicher, Firmware, <b>Letzter Neustart</b>, <b>Absturz-Spur</b>, Link zum <b>Protokoll</b>'],
   ['Anzeige', 'Design (Vorschaukarten), Farbe, automatischer Design-Wechsel, Extras, Sprache, Sekunden, Ausrichtung (180&deg;)'],
-  ['Helligkeit', 'Helligkeit, Display an/aus, Zeitplan-Dimmung mit Nachtmodus, RGB-LED (CYD)'],
+  ['Helligkeit', 'Helligkeit, Display an/aus, <b>Zeitplan-Dimmung</b>: dimmen oder Display ganz aus, auf Wunsch je Wochentag; Kurz-Helligkeit 5&ndash;10 %; Nachtmodus mit Testbild; RGB-LED (CYD)'],
   ['Kalender', 'Bundesland, Feiertage, besondere Tage, Schulferien, Einblendungen und Laufschrift, Jahres&uuml;bersicht'],
   ['WLAN', 'Netz suchen, Passwort'],
   ['Summer &amp; Wecker', 'Wecker mit Wochentagen, Stundensignal; CYD: Lautst&auml;rke, Weckton, Stundengong, Klang-Effekte &ndash; jeder Klang mit Knopf zum Anh&ouml;ren'],

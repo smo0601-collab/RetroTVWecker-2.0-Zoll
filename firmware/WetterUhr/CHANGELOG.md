@@ -15,7 +15,7 @@ zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportier
   und fotografiert zweimal mit Blitz; die Fische kommen neugierig naeher. Reihenfolge: Seeschlange, U-Boot, Hai,
   Taucher; der Browser-Knopf "Besuch" holt den naechsten sofort.
 - Zeitfenster "Display aus": Eine Beruehrung schaltet das Display jetzt nur fuer 10 Sekunden mit 5-10 % Helligkeit
-  ein (Browser > Anzeige > Zeitplan-Dimmung, Standard 5 %), danach geht es wieder aus. Eine zweite Beruehrung in
+  ein (Browser > Helligkeit > Zeitplan-Dimmung, Standard 5 %), danach geht es wieder aus. Eine zweite Beruehrung in
   diesen 10 Sekunden laesst es bis zum naechsten Fenster an (wie bisher die erste). Der Wecker schaltet es wie
   bisher normal ein.
 
@@ -36,7 +36,7 @@ Geaenderte Dateien: `face_badminton.h`, `lang.h`, `README.md`, `config.h`, `CHAN
 
 ## 2026.11.28-1 - Zeitplan-Dimmung je Wochentag
 
-- Neu (Browser > Anzeige > Zeitplan-Dimmung): "Fuer jeden Wochentag einzeln einstellen". Fuer jeden Tag waehlbar:
+- Neu (Browser > Helligkeit > Zeitplan-Dimmung): "Fuer jeden Wochentag einzeln einstellen". Fuer jeden Tag waehlbar:
   nichts, dimmen oder Display aus, jeweils mit eigener Beginn- und Endzeit. Ein Fenster ueber Mitternacht gehoert zum
   Tag, an dem es beginnt (Fr 23:00-08:00 gilt bis Samstag frueh). Helligkeit und Testbild gelten fuer alle Tage.
 - Ohne das Haekchen bleibt alles wie bisher (ein Fenster fuer alle Tage). Beim ersten Einschalten uebernimmt die
@@ -47,7 +47,7 @@ Geaenderte Dateien: `WetterUhr.ino`, `settings.h`, `webui.h`, `lang_web.h`, `con
 
 ## 2026.11.19-1 - Display im Zeitfenster ausschalten, Netz-Task auf Kern 0
 
-- Neu (Browser > Anzeige > Zeitplan-Dimmung): "Display im Zeitfenster ganz ausschalten (statt dimmen)". Zu Beginn
+- Neu (Browser > Helligkeit > Zeitplan-Dimmung): "Display im Zeitfenster ganz ausschalten (statt dimmen)". Zu Beginn
   des Fensters geht das Display aus, am Ende wieder an. Eine Beruehrung, der Browser oder der Wecker schalten es
   zwischendurch ein; es bleibt dann bis zum naechsten Fenster an. Wetter, Wecker und Browser laufen weiter.
 - Protokoll 2026.11.18-1: Jedes "Langsame Bild" (rund 0,64 s) fiel in einen TLS-Verbindungsaufbau (Netz-Schritt 11

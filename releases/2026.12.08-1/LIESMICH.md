@@ -7,7 +7,7 @@
 - **Reihenfolge der Besuche:** Seeschlange, U-Boot, Hai, Taucher. Der Browser-Knopf „Besuch“ holt den nächsten sofort.
 
 ### Zeitfenster „Display aus“
-- **Kurz einschalten:** Eine Berührung schaltet das Display für 10 Sekunden mit 5–10 % Helligkeit ein, danach geht es wieder aus. Die Helligkeit stellst du im Browser unter Anzeige > Zeitplan-Dimmung ein, Standard ist 5 %.
+- **Kurz einschalten:** Eine Berührung schaltet das Display für 10 Sekunden mit 5–10 % Helligkeit ein, danach geht es wieder aus. Die Helligkeit stellst du im Browser unter Helligkeit > Zeitplan-Dimmung ein, Standard ist 5 %.
 - **An lassen:** Eine zweite Berührung in diesen 10 Sekunden lässt das Display bis zum nächsten Fenster an.
 - **Wecker:** Er schaltet das Display wie bisher normal ein.
 
