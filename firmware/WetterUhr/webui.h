@@ -238,7 +238,8 @@ static const uint8_t STYLE_CAT[CLOCK_STYLE_COUNT] = {
   5, 4, 2, 5, 5,                                // 17 Flugradar, 18 Traumsand, 19 Aquarium, 20 ISS, 21 Sonne und Mond
   6, 6, 6, 6, 6,                                // 22-26 Feiertage
   0,                                            // 27 Grossanzeige (klassisch)
-  0                                             // 28 Kalender (klassisch)
+  0,                                            // 28 Kalender (klassisch)
+  0                                             // 29 Spritpreise (Info)
 };
 
 #define SVG_OPEN "<svg viewBox='0 0 120 70' width='100%'><rect width='120' height='70' rx='6' fill='#000'/>"
@@ -484,9 +485,22 @@ static const char SVG_CAL[] PROGMEM = SVG_OPEN
   "<text x='78' y='53' font-family='sans-serif' font-size='5' fill='#999'>FERIEN</text>"
   "<text x='78' y='61' font-family='sans-serif' font-weight='bold' font-size='7' fill='#79c0ff'>Weihn.</text></svg>";
 
+static const char SVG_FUEL[] PROGMEM = SVG_OPEN
+  "<text x='6' y='16' font-family='sans-serif' font-weight='bold' font-size='13' style='fill:var(--acc)'>12:34</text>"
+  "<text x='114' y='14' text-anchor='end' font-family='sans-serif' font-size='6' fill='#999'>SPRITPREISE</text>"
+  "<rect x='4' y='20' width='54' height='29' rx='3' fill='#161a22' stroke='#333' stroke-width='0.6'/>"
+  "<rect x='62' y='20' width='54' height='29' rx='3' fill='#161a22' stroke='#333' stroke-width='0.6'/>"
+  "<g font-family='sans-serif' font-weight='bold'><text x='8' y='27' font-size='5' style='fill:var(--acc)'>Super E5</text>"
+  "<text x='66' y='27' font-size='5' style='fill:var(--acc)'>Super E10</text>"
+  "<text x='8' y='41' font-size='13' fill='#eee'>1,74</text><text x='36' y='35' font-size='6' fill='#eee'>9</text>"
+  "<text x='66' y='41' font-size='13' fill='#eee'>1,68</text><text x='94' y='35' font-size='6' fill='#eee'>9</text></g>"
+  "<g font-family='sans-serif' font-size='5' fill='#ccc'><text x='6' y='57'>Aral</text><text x='76' y='57' fill='#7d7'>1,749</text>"
+  "<text x='112' y='57' text-anchor='end'>1,689</text><text x='6' y='64'>Shell</text><text x='76' y='64'>1,779</text>"
+  "<text x='112' y='64' text-anchor='end'>1,719</text></g></svg>";
+
 static const char* const STYLE_SVG[CLOCK_STYLE_COUNT] = {SVG_7, SVG_8,
   SVG_10, SVG_11, SVG_13, SVG_14, SVG_15, SVG_16, SVG_18, SVG_19, SVG_20, SVG_21, SVG_22, SVG_23, SVG_24, SVG_25, SVG_26,
-  SVG_30, SVG_31, SVG_33, SVG_38, SVG_39, SVG_40, SVG_42, SVG_43, SVG_44, SVG_45, SVG_BIG, SVG_CAL};
+  SVG_30, SVG_31, SVG_33, SVG_38, SVG_39, SVG_40, SVG_42, SVG_43, SVG_44, SVG_45, SVG_BIG, SVG_CAL, SVG_FUEL};
 
 static String autoInfo() {                     // Ergebnis ist HTML (Design-Namen mit Entities)
   const uint32_t now = millis();
@@ -590,6 +604,20 @@ static void handleRoot() {
     t += " &middot; DNS "; t += WiFi.dnsIP(0).toString();
     rowh(W_R_WX, t);
   }
+  if (gSet.fuelKey[0] || gStyle == FUEL_STYLE) {   // Spritpreise (nur wenn eingerichtet oder angezeigt)
+    FuelData fd;
+    xSemaphoreTake(gMutex, portMAX_DELAY); fd = gFuel; xSemaphoreGive(gMutex);
+    String t;
+    if (!fuelKeyOk()) t = TR(W_FUEL_NOKEY);
+    else if (!fd.at) t = fd.status == 2 ? String(TR(W_FUEL_ERR)) + fd.err : String(TR(W_FUEL_WAIT));
+    else {
+      snprintf(fb, sizeof(fb), TR(W_FUEL_FMT), fd.best5.e5 / 1000, fd.best5.e5 % 1000, fd.best10.e10 / 1000, fd.best10.e10 % 1000,
+               (unsigned)fd.nOpen, (unsigned)fd.nAll, (unsigned long)((millis() - fd.fetchedMs) / 60000UL));
+      t = fb;
+      if (fd.status == 2) { t += " &middot; "; t += TR(W_FUEL_ERR); t += fd.err; }
+    }
+    rowh(W_R_FUEL, t);
+  }
   rowh(W_R_DESIGN, String(TR(W_ST0 + (gStyle < CLOCK_STYLE_COUNT ? gStyle : 0))) +
                    (nyeNow() ? String(TR(W_NYE_S)) : (nightTv() ? String(TR(W_NIGHT_S)) : (autoActive() ? autoInfo() : String("")))) +
                    ", " + TR(W_AC0 + (gSet.accent < ACCENT_COUNT ? gSet.accent : 0)));
@@ -683,6 +711,8 @@ static void handleRoot() {
         case 26: t += "Flugradar (Auswerten)"; break;
         case 3: case 31: t += "ISS-Position"; break;
         case 32: t += "ISS-Besatzung"; break;
+        case 4: case 41: t += "Spritpreise"; break;
+        case 42: t += "Spritpreise (fertig)"; break;
         default: t += String(gPrevNet);
       }
       if (gPrevWdt[0][0]) { t += ", Watchdog: Kern 0 '"; t += gPrevWdt[0]; t += "', Kern 1 '"; t += gPrevWdt[1]; t += "'"; }
@@ -1024,7 +1054,12 @@ static void handleRoot() {
   p += String(gSet.updMin);
   p += F("><h2>"); T(W_H_RADAR); p += F("</h2><label>"); T(W_RADIUS); p += F("</label><input name=rkm type=number min=5 max=100 value=");
   p += String(gSet.radarKm);
-  p += F("><small>"); T(W_RADAR_HINT); p += F("</small></section>");
+  p += F("><small>"); T(W_RADAR_HINT); p += F("</small>");
+  p += F("<h2>"); T(W_H_FUEL); p += F("</h2><label>"); T(W_FUEL_KEY);
+  p += F("</label><input name=fkey maxlength=36 autocomplete=off spellcheck=false placeholder=00000000-0000-0000-0000-000000000000 value=\"");
+  p += gSet.fuelKey; p += F("\"><label>"); T(W_FUEL_RAD);
+  p += F("</label><input name=frad type=number min=1 max=25 value="); p += String(gSet.fuelRad);
+  p += F("><small>"); T(W_FUEL_HINT); p += F("</small></section>");
 
   // ================= Kalender =================
   fl();
@@ -1248,6 +1283,12 @@ static void handleSave() {
   if (upd >= 5 && upd <= 120) n.updMin = (uint16_t)upd;
   int rkm = server.arg("rkm").toInt();
   if (rkm >= 5 && rkm <= 100) n.radarKm = (uint8_t)rkm;
+  if (server.hasArg("fkey")) {                      // Tankerkoenig-Schluessel (leer = keiner)
+    String k = server.arg("fkey"); k.trim(); k.toLowerCase();
+    if (k.length() < sizeof(n.fuelKey)) strlcpy(n.fuelKey, k.c_str(), sizeof(n.fuelKey));
+  }
+  { int fr = server.arg("frad").toInt(); if (fr >= 1 && fr <= 25) n.fuelRad = (uint8_t)fr; }
+  if (strcmp(n.fuelKey, gSet.fuelKey) != 0 || n.fuelRad != gSet.fuelRad) gFuelNow = true;
 
   int b = server.arg("b").toInt();
   if (b >= 5 && b <= 100) n.bright = (uint8_t)b;

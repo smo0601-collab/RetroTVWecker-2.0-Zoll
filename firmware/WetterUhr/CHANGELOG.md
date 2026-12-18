@@ -4,6 +4,21 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.18-1 - Neues Info-Design "Spritpreise" (Super E5 und E10)
+
+- Neues Design 29 "Spritpreise": guenstigster Preis fuer Super E5 und E10 im Umkreis (Marke, Entfernung, Strasse,
+  Mittel aller offenen Tankstellen), darunter die vier naechsten offenen Tankstellen mit beiden Preisen. Daten:
+  Tankerkoenig / MTS-K (CC BY 4.0). Braucht einen eigenen, kostenlosen API-Schluessel; Einstellung im Browser unter
+  Zeit & Wetter > Spritpreise (Schluessel, Umkreis 1-25 km). Abruf alle 10 Minuten, solange das Design zu sehen ist,
+  sonst alle 30 Minuten, wenn es im automatischen Wechsel steht.
+- Status-Seite: neue Zeile "Spritpreise" (guenstigste Preise, offene Tankstellen, Alter oder Fehlermeldung des
+  Dienstes, z. B. "apikey nicht gefunden").
+- Am PC getestet: Auswertung einer Beispielantwort (geschlossene Tankstellen, fehlende Preise, Umlaute, leere Liste,
+  Fehlermeldung) und das Bild des Designs. Gegen den echten Dienst nicht getestet (vom Build-Rechner nicht erreichbar).
+
+Geaenderte Dateien: `fuel.h` (neu), `fuel_types.h` (neu), `WetterUhr.ino`, `settings.h`, `webui.h`, `lang.h`, `lang_web.h`,
+`README.md`, `config.h`, `CHANGELOG.md`
+
 ## 2026.12.08-1 - Aquarium: ruhigere Fische, Hai und Taucher; Kurz-Einschalten bei "Display aus"
 
 - Aquarium: Fische wendeten bei jedem kleinen Richtungswechsel (z. B. kurz vor dem Ziel oder beim Fressen) und

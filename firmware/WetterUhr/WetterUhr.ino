@@ -45,6 +45,7 @@
 #include "settings.h"
 #include "types.h"
 #include "cal.h"          // Kalender: Feiertage, besondere Tage, Schulferien
+#include "fuel_types.h"   // Spritpreise: Datentypen (Abruf in fuel.h)
 #include "buzzer.h"       // Summer (ESP32-C3) bzw. Lautsprecher mit Klaengen (CYD), Wecker
 #include "faces.h"        // Themen-Zifferblaetter (Design 2..31)
 
@@ -317,7 +318,7 @@ static int dayOfWeekFromIso(const char* s) {
 }
 
 // ---- Cache gegen unnoetiges Neuzeichnen (weniger Flackern) ----
-enum { K_H1, K_M1, K_SEC, K_DATE, K_STAT, K_WX, K_ATIME, K_BAR, K_BIG, K_BCOL, K_COUNT };
+enum { K_H1, K_M1, K_SEC, K_DATE, K_STAT, K_WX, K_ATIME, K_BAR, K_BIG, K_BCOL, K_FUEL, K_COUNT };
 static char cacheS[K_COUNT][48];
 
 static void resetCaches() {
@@ -1708,11 +1709,14 @@ static void issStep() {
 
 // Ein gemeinsamer Netz-Task fuer Wetter, Kalender, Flugradar und ISS (vorher drei Tasks mit zusammen 30 KB Stack;
 // die Abrufe liefen wegen gNetMutex ohnehin nacheinander). Spart rund 18 KB Arbeitsspeicher.
+#include "fuel.h"          // Spritpreise (Tankerkoenig)
+
 static void netTask(void*) {
   for (;;) {
     gCrumbNet = 1; weatherStep();
     gCrumbNet = 2; radarStep();
     gCrumbNet = 3; issStep();
+    gCrumbNet = 4; fuelStep();
     gCrumbNet = 0;
     vTaskDelay(pdMS_TO_TICKS(250));
   }
@@ -2155,6 +2159,133 @@ static void updateCal(bool ok, const struct tm& t, const Weather& w, bool hv, bo
   }
 }
 
+// ---------------------------------------------------------------------
+// Info-Design "Spritpreise" (FUEL_STYLE): oben Uhrzeit, darunter je eine Karte fuer Super E5 und E10 mit dem
+// guenstigsten Preis im Umkreis (Marke, Entfernung, Strasse) und dem Mittel, darunter die vier naechsten
+// offenen Tankstellen, unten Stand und Quelle. Daten: fuel.h (Tankerkoenig / MTS-K).
+// ---------------------------------------------------------------------
+static void fuelFmt(char* b, size_t n, uint16_t p, bool tenth) {      // 1749 -> "1,749" bzw. "1,74"
+  if (!p) { strlcpy(b, "-", n); return; }
+  if (tenth) snprintf(b, n, "%u,%03u", p / 1000, p % 1000);
+  else snprintf(b, n, "%u,%02u", p / 1000, (p % 1000) / 10);
+}
+static void fuelKm(char* b, size_t n, uint16_t d10) {
+  if (d10 >= 100) snprintf(b, n, "%u km", (d10 + 5) / 10);
+  else snprintf(b, n, "%u,%u km", d10 / 10, d10 % 10);
+}
+// Preis gross mit hochgestellter letzter Ziffer (wie an der Tankstelle): "1,74" + "9"
+static void fuelBig(int x, int base, uint16_t p, uint16_t col) {
+  char a[12], z[4];
+  if (!p) { strlcpy(a, "-,--", sizeof(a)); z[0] = 0; }
+  else { fuelFmt(a, sizeof(a), p, false); snprintf(z, sizeof(z), "%u", p % 10); }
+  tft.setFont(&FreeSansBold24pt7b); tft.setTextSize(1); tft.setTextColor(col);
+  tft.setCursor(x, base); tft.print(a);
+  const int w = textW(&FreeSansBold24pt7b, a);
+  tft.setFont(&FreeSansBold12pt7b); tft.setCursor(x + w + 2, base - 16); tft.print(z);
+  tft.setFont(nullptr);
+}
+static void fuelFit(char* s, const GFXfont* f, int w) {               // Text kuerzen, bis er passt
+  size_t L = strlen(s);
+  if (textW(f, s) <= w) return;
+  while (L > 2 && textW(f, s) > w) { s[--L] = 0; s[L - 1] = '.'; }
+}
+static void fuelCard(int x, const char* label, const FuelSt& st, uint16_t price, uint16_t avg, uint8_t pct) {
+  const int W = 152, Y = 48, H = 92;
+  tft.fillRoundRect(x, Y, W, H, 8, scaleColor(RGB565C(22, 26, 34), pct));
+  tft.drawRoundRect(x, Y, W, H, 8, C_LINE);
+  tft.setFont(&FreeSansBold9pt7b); tft.setTextColor(C_ACCENT); tft.setCursor(x + 8, Y + 16); tft.print(label);
+  tft.setFont(nullptr);
+  char b[40], v[12], av[24] = "";
+  if (avg) {                                          // Mittel aller offenen Tankstellen: unten rechts
+    fuelFmt(v, sizeof(v), avg, false);
+    snprintf(av, sizeof(av), TR(K_F_AVG), v);
+    calLabel(av, x + W - 8 - (int)strlen(av) * 6, Y + 82, C_GREY);
+  }
+  fuelBig(x + 8, Y + 55, price, price ? C_WHITE : C_GREY);
+  if (!price) return;
+  char km[12];
+  fuelKm(km, sizeof(km), st.dist10);
+  strlcpy(b, st.name, sizeof(b));
+  fuelFit(b, &FreeSans9pt7b, W - 16 - textW(&FreeSans9pt7b, km) - 6);
+  tft.setFont(&FreeSans9pt7b); tft.setTextColor(C_WHITE); tft.setCursor(x + 8, Y + 76); tft.print(b);
+  tft.setTextColor(C_GREY); tft.setCursor(x + W - 8 - textW(&FreeSans9pt7b, km), Y + 76); tft.print(km);
+  tft.setFont(nullptr);
+  strlcpy(b, st.street, sizeof(b));
+  const int sw = W - 16 - (av[0] ? (int)strlen(av) * 6 + 6 : 0);
+  if ((int)strlen(b) * 6 > sw) b[sw / 6] = 0;
+  calLabel(b, x + 8, Y + 82, C_GREY);
+}
+
+static void updateFuel(bool ok, const struct tm& t) {
+  const uint8_t pct = HW_DIM ? 100 : effectiveBright();
+  gFuelWantedAt = millis() | 1;
+  char b[96];
+  if (ok) snprintf(b, sizeof(b), "%02d:%02d", t.tm_hour, t.tm_min); else strlcpy(b, "--:--", sizeof(b));
+  if (upd(K_H1, b)) drawText(&FreeSansBold24pt7b, 1, b, 6, 38, C_ACCENT, AL_LEFT, 0, 0, 150, 44);
+  snprintf(b, sizeof(b), "%u|%u", (unsigned)gFuelVer, (unsigned)gSet.fuelRad);
+  char rad[24];
+  snprintf(rad, sizeof(rad), TR(K_F_RAD), (unsigned)gSet.fuelRad);
+  if (upd(K_DATE, rad)) {
+    tft.fillRect(150, 0, 170, 44, C_BG);
+    drawText(&FreeSans9pt7b, 1, TR(K_F_TITLE), 314, 17, C_GREY, AL_RIGHT, 150, 2, 170, 18);
+    drawText(&FreeSansBold9pt7b, 1, rad, 314, 38, C_WHITE, AL_RIGHT, 150, 22, 170, 20);
+    tft.drawFastHLine(4, 44, 312, C_LINE);
+  }
+  // Preise: neu zeichnen bei neuen Daten, Sprache, Helligkeit (Software-Dimmung) und zur vollen Minute (Alter)
+  snprintf(b, sizeof(b), "%u|%u|%u|%d", (unsigned)gFuelVer, gLang, pct, ok ? t.tm_min : -1);
+  if (!upd(K_FUEL, b)) return;
+  static FuelData f;                                 // Kopie (statisch: grosse Struktur nicht auf den Stapel)
+  xSemaphoreTake(gMutex, portMAX_DELAY); f = gFuel; xSemaphoreGive(gMutex);
+  tft.fillRect(0, 46, 320, 194, C_BG);
+  const int W = tft.width();
+  if (f.status == 3 || (f.status != 1 && !f.at)) {   // kein Schluessel, noch nichts geladen oder nur Fehler
+    if (f.status == 3) {
+      drawText(&FreeSansBold12pt7b, 1, TR(K_F_NOKEY), W / 2, 110, C_ORANGE, AL_CENTER, 0, 88, W, 30);
+      drawText(&FreeSans9pt7b, 1, TR(K_F_NOKEY2), W / 2, 142, C_WHITE, AL_CENTER, 0, 126, W, 22);
+      drawText(&FreeSans9pt7b, 1, TR(K_F_NOKEY3), W / 2, 166, C_GREY, AL_CENTER, 0, 150, W, 22);
+    } else if (f.status == 2) {
+      snprintf(b, sizeof(b), TR(K_F_ERR), f.err);
+      drawText(&FreeSans9pt7b, 1, b, W / 2, 130, C_ORANGE, AL_CENTER, 0, 112, W, 24);
+    } else {
+      drawText(&FreeSans12pt7b, 1, TR(K_F_LOAD), W / 2, 130, C_GREY, AL_CENTER, 0, 108, W, 30);
+    }
+    cacheS[K_FUEL][0] = 1;                           // spaeter erneut pruefen
+    cacheS[K_FUEL][1] = 0;
+    return;
+  }
+  fuelCard(4, "Super E5", f.best5, f.best5.e5, f.avg5, pct);
+  fuelCard(164, "Super E10", f.best10, f.best10.e10, f.avg10, pct);
+  // die naechsten offenen Tankstellen
+  calLabel(TR(K_F_NEAR), 8, 146, C_GREY);
+  calLabel("E5", 246 - 12, 146, C_GREY);
+  calLabel("E10", 314 - 18, 146, C_GREY);
+  const uint16_t cGood = scaleColor(RGB565C(90, 220, 120), pct);
+  if (!f.nNear) drawText(&FreeSans9pt7b, 1, TR(K_F_NONE), 8, 170, C_GREY, AL_LEFT, 0, 156, W, 20);
+  for (int i = 0; i < f.nNear; i++) {
+    const FuelSt& s = f.near[i];
+    const int y = 170 + i * 17;
+    char km[12], nm[40], p[12];
+    fuelKm(km, sizeof(km), s.dist10);
+    strlcpy(nm, s.name, sizeof(nm));
+    fuelFit(nm, &FreeSans9pt7b, 128);
+    tft.setFont(&FreeSans9pt7b); tft.setTextColor(C_WHITE); tft.setCursor(8, y); tft.print(nm);
+    tft.setFont(nullptr);
+    calLabel(km, 180 - (int)strlen(km) * 6, y - 8, C_GREY);
+    tft.setFont(&FreeSans9pt7b);
+    fuelFmt(p, sizeof(p), s.e5, true);
+    tft.setTextColor(s.e5 && s.e5 == f.best5.e5 ? cGood : C_WHITE); tft.setCursor(246 - textW(&FreeSans9pt7b, p), y); tft.print(p);
+    fuelFmt(p, sizeof(p), s.e10, true);
+    tft.setTextColor(s.e10 && s.e10 == f.best10.e10 ? cGood : C_WHITE); tft.setCursor(314 - textW(&FreeSans9pt7b, p), y); tft.print(p);
+  }
+  tft.setFont(nullptr);
+  // Stand (orange, wenn aelter als 40 Minuten oder der letzte Abruf scheiterte) und Quelle (CC BY 4.0)
+  struct tm at;
+  localtime_r(&f.at, &at);
+  snprintf(b, sizeof(b), TR(K_F_STAND), at.tm_hour, at.tm_min, (unsigned)f.nOpen);
+  const bool old = f.status == 2 || (millis() - f.fetchedMs > 2400000UL);
+  calLabel(b, (W - (int)strlen(b) * 6) / 2, 231, old ? C_ORANGE : C_GREY);
+}
+
 static void updateWeatherBlock(const Weather& w, bool hv, bool stale) {
   char b[48];
   snprintf(b, sizeof(b), "%lu|%d|%d", (unsigned long)w.version, hv, stale);
@@ -2296,7 +2427,7 @@ static void renderTick(uint32_t now) {
     tft.fillScreen(C_BG);
     resetCaches();
     needFull = false;
-    if (gStyle != BIG_STYLE && gStyle != CAL_STYLE) drawStatic();
+    if (gStyle != BIG_STYLE && gStyle != CAL_STYLE && gStyle != FUEL_STYLE) drawStatic();
   }
 
   const bool ok = timeValid();
@@ -2309,6 +2440,15 @@ static void renderTick(uint32_t now) {
     struct tm t;
     localtime_r(&n, &t);
     updateCal(ok, t, w, hv, stale);
+    tickerClassic(now);
+    if (showAfterDraw) { boardTftDisplay(true); blApply(); showAfterDraw = false; }
+    return;
+  }
+  if (gStyle == FUEL_STYLE) {                    // Spritpreise: Super E5 / E10 in der Umgebung
+    time_t n = time(nullptr);
+    struct tm t;
+    localtime_r(&n, &t);
+    updateFuel(ok, t);
     tickerClassic(now);
     if (showAfterDraw) { boardTftDisplay(true); blApply(); showAfterDraw = false; }
     return;

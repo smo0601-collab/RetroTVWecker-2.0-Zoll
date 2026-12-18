@@ -72,6 +72,7 @@ Im Browser unter "Uhr-Design" gibt es Vorschaukarten. Ein Klick wirkt sofort auf
 | 1 | Digital + Balken | grosse Zeit mit Sekundenbalken |
 | 27 | Grossanzeige | Uhrzeit ueber die ganze Breite (7-Segment, 134 Pixel hoch), darunter Temperatur, Datum und Wochentag - aus der Ferne lesbar |
 | 28 | Kalender | Monatsblatt mit Feiertagen (rot), besonderen Tagen (Punkt) und Schulferien (blau), daneben heute / demnaechst / Ferien-Countdown und Wetter |
+| 29 | Spritpreise | Guenstigster Preis fuer Super E5 und E10 im Umkreis (Marke, Entfernung, Strasse, Mittel) und die vier naechsten offenen Tankstellen; Daten von Tankerkoenig (MTS-K), eigener kostenloser API-Schluessel noetig |
 
 Die uebrigen klassischen Designs (Digital klassisch/farbig/Duo, drei Analoguhren, Modern, Binaer) wurden entfernt.
 Die Grossanzeige hat die Nummer 27, weil neue Designs immer hinten angehaengt werden (gespeicherte Nummern bleiben gueltig).
@@ -580,6 +581,28 @@ eine Zeile pro Text mit allen Sprachen nebeneinander; eine weitere Sprache bekom
 | Dimmen aendert nur Farben | Erwartet ohne Backlight-Umbau, siehe Abschnitt Dimmung |
 | Bootschleife | GPIO2/8/9 nicht belegen, Flash Mode DIO, Datenkabel verwenden |
 
+
+## Spritpreise (Design 29)
+
+Zeigt die aktuellen Preise fuer **Super E5** und **Super E10** rund um den Standort (Breiten-/Laengengrad im Reiter
+"Zeit & Wetter"). Nur fuer Deutschland.
+
+- **Einrichten:** Kostenlosen API-Schluessel bei https://creativecommons.tankerkoenig.de beantragen (Reiter
+  "API-Key", kommt per Mail), im Browser unter **Zeit & Wetter > Spritpreise** eintragen, Umkreis 1-25 km waehlen
+  (Standard 5 km), Speichern. Danach das Design "Spritpreise" waehlen oder in den automatischen Wechsel aufnehmen.
+  Die Status-Seite zeigt, ob der Abruf klappt (Zeile "Spritpreise").
+- **Anzeige:** oben die Uhrzeit, darunter je eine Karte fuer E5 und E10 mit dem guenstigsten Preis einer offenen
+  Tankstelle im Umkreis (letzte Ziffer hochgestellt wie an der Tankstelle), Marke, Entfernung, Strasse und dem
+  Mittel aller offenen Tankstellen. Darunter die vier naechsten offenen Tankstellen mit beiden Preisen (der
+  guenstigste gruen). Unten: Stand, Anzahl offener Tankstellen, Quelle. Ist der Stand aelter als 40 Minuten oder
+  scheiterte der letzte Abruf, steht die Zeile in Orange.
+- **Abruf:** alle 10 Minuten (plus zufaellig bis zu 1 Minute), solange das Design zu sehen ist; steht es nur im
+  automatischen Wechsel, alle 30 Minuten, damit beim Erscheinen schon Preise da sind. Nach Fehlern 2, 5, 10, dann
+  30 Minuten. Das haelt die Regeln von Tankerkoenig ein (hoechstens alle 5 Minuten, nicht zu runden Uhrzeiten,
+  hoechstens 1 Anfrage pro Minute). Die Antwort wird Tankstelle fuer Tankstelle gelesen, auch 25 km Umkreis in einer
+  Grossstadt brauchen deshalb kaum Arbeitsspeicher.
+- **Daten und Lizenz:** Markttransparenzstelle fuer Kraftstoffe (MTS-K) ueber Tankerkoenig, Lizenz CC BY 4.0
+  (Quellenangabe steht auf dem Bildschirm).
 
 ## Flugradar (Design 17)
 

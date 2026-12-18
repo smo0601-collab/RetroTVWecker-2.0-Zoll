@@ -134,6 +134,22 @@ static uint8_t gLang = L_DE;
   X(K_NO_WEATHER,   "Keine Wetterdaten", "No weather data", "Pas de meteo", "Sin datos meteo", "Nessun meteo") \
   X(K_WX_OLD,       "Wetter veraltet", "Weather outdated", "Meteo perimee", "Meteo antigua", "Meteo vecchio") \
   X(K_NO_WX,        "kein Wetter", "no weather", "pas de meteo", "sin meteo", "niente meteo") \
+  /* Design "Spritpreise" (nur ASCII: die Schriften kennen keine Umlaute) */ \
+  X(K_F_TITLE,      "SPRITPREISE", "FUEL PRICES", "PRIX CARBURANT", "PRECIOS COMBUST.", "PREZZI CARBURANTE") \
+  X(K_F_RAD,        "Umkreis %u km", "Radius %u km", "Rayon %u km", "Radio %u km", "Raggio %u km") \
+  X(K_F_AVG,        "Mittel %s", "avg %s", "moy. %s", "media %s", "media %s") \
+  X(K_F_NEAR,       "IN DER NAEHE", "NEARBY", "A PROXIMITE", "CERCA", "VICINO") \
+  X(K_F_STAND,      "Stand %02d:%02d  %u offen  Daten: MTS-K / tankerkoenig.de", "As of %02d:%02d  %u open  Data: MTS-K / tankerkoenig.de", \
+                    "Etat %02d:%02d  %u ouv.  Donnees: MTS-K / tankerkoenig.de", "Hora %02d:%02d  %u abiertas  Datos: MTS-K / tankerkoenig.de", \
+                    "Ore %02d:%02d  %u aperti  Dati: MTS-K / tankerkoenig.de") \
+  X(K_F_LOAD,       "Lade Spritpreise ...", "Loading fuel prices ...", "Chargement des prix ...", "Cargando precios ...", "Carico prezzi ...") \
+  X(K_F_NOKEY,      "Kein API-Schluessel", "No API key", "Pas de cle API", "Sin clave API", "Nessuna chiave API") \
+  X(K_F_NOKEY2,     "Browser: Zeit & Wetter > Spritpreise", "Browser: Time & weather > Fuel prices", "Navigateur : Heure & meteo > Carburant", \
+                    "Navegador: Hora y tiempo > Combustible", "Browser: Ora e meteo > Carburante") \
+  X(K_F_NOKEY3,     "kostenlos bei tankerkoenig.de", "free at tankerkoenig.de", "gratuit sur tankerkoenig.de", "gratis en tankerkoenig.de", \
+                    "gratis su tankerkoenig.de") \
+  X(K_F_NONE,       "Keine offene Tankstelle", "No open station", "Aucune station ouverte", "Ninguna gasolinera abierta", "Nessun distributore aperto") \
+  X(K_F_ERR,        "Fehler: %s", "Error: %s", "Erreur : %s", "Error: %s", "Errore: %s") \
   X(K_NO_WIFI,      "Kein WLAN", "No WiFi", "Pas de WiFi", "Sin WiFi", "Nessun WiFi") \
   X(K_STARTING,     "Starte ...", "Starting ...", "Demarrage ...", "Iniciando ...", "Avvio ...") \
   X(K_FW_UPDATE,    "Firmware-Update", "Firmware update", "Mise a jour", "Actualizacion", "Aggiornamento") \

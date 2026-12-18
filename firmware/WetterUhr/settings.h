@@ -78,6 +78,8 @@ struct Settings {
   uint16_t dimDS[7];      // Beginn (Minuten seit Mitternacht); ein Fenster ueber Mitternacht gehoert zum Starttag
   uint16_t dimDE[7];      // Ende
   uint8_t  peekPct;    // Beruehrung bei "Display aus": 10 s mit dieser Helligkeit einschalten (5..10 %)
+  char     fuelKey[40];   // Tankerkoenig-API-Schluessel (UUID) fuer das Design "Spritpreise"
+  uint8_t  fuelRad;       // Umkreis der Tankstellen in km (1..25)
 };
 
 static Settings    gSet;
@@ -122,6 +124,8 @@ static void settingsLoad() {
   gSet.dimOff     = prefs.getBool("dimoff", false);
   gSet.dimDays    = prefs.getBool("dimdays", false);
   gSet.peekPct    = prefs.getUChar("peekpct", 5);
+  strlcpy(gSet.fuelKey, prefs.getString("fuelkey", "").c_str(), sizeof(gSet.fuelKey));
+  gSet.fuelRad    = prefs.getUChar("fuelrad", 5);
   {                                                    // Tagestabelle: 7 x (Modus, Beginn, Ende) = 35 Bytes
     uint8_t b[35];
     if (prefs.getBytes("dimdt", b, sizeof(b)) == sizeof(b)) {
@@ -225,6 +229,7 @@ static void settingsLoad() {
   if (gSet.dimStart >= 1440) gSet.dimStart = DEFAULT_DIM_START;
   if (gSet.dimEnd >= 1440)   gSet.dimEnd = DEFAULT_DIM_END;
   if (gSet.peekPct < 5 || gSet.peekPct > 10) gSet.peekPct = 5;
+  if (gSet.fuelRad < 1 || gSet.fuelRad > 25) gSet.fuelRad = 5;
   for (int d = 0; d < 7; d++) {
     if (gSet.dimDMode[d] > 2) gSet.dimDMode[d] = 1;
     if (gSet.dimDS[d] >= 1440) gSet.dimDS[d] = gSet.dimStart;
@@ -285,6 +290,8 @@ static void settingsSave() {
   prefs.putBool("dimoff", gSet.dimOff);
   prefs.putBool("dimdays", gSet.dimDays);
   prefs.putUChar("peekpct", gSet.peekPct);
+  prefs.putString("fuelkey", gSet.fuelKey);
+  prefs.putUChar("fuelrad", gSet.fuelRad);
   {
     uint8_t b[35];
     for (int d = 0; d < 7; d++) {

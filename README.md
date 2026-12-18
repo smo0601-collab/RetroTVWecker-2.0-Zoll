@@ -21,8 +21,9 @@ neue Firmware kommt per WLAN.
   Monatsblatt-Design, Countdown in der Laufschrift und am Feiertag regelmäßig ein lustiges animiertes Bild.
 
 ![Feiertags-Einblendungen](docs/images/kalender_einblendungen.png)
-- **27 Designs**: 2 klassische Uhren (Flip-Karten, Digital mit Sekundenbalken) und 25 animierte Szenen –
-  Arcade-Spiele, Tiere, Technik, Himmel und Weltraum, Feiertage.
+- **30 Designs**: klassische Uhren (Flip-Karten, Digital mit Sekundenbalken, Großanzeige, Kalender), 25 animierte
+  Szenen – Arcade-Spiele, Tiere, Technik, Himmel und Weltraum, Feiertage – und **Spritpreise** (Super E5 und E10 in
+  der Umgebung, Tankerkönig).
 - **Automatischer Design-Wechsel** nach Zeitplan durch eine selbst gewählte Liste. Weihnachten,
   Silvester, Valentinstag, Halloween und Ostern kommen jeweils **10 Tage vor dem Fest von selbst dazu** und danach wieder heraus.
 - **Feiertage mit Countdown**: Weihnachten (mit Adventskranz), Halloween, Ostern (echtes Osterdatum),
@@ -30,7 +31,7 @@ neue Firmware kommt per WLAN.
 - **Echte Daten live**: Flugradar mit Flugzeugen in der Umgebung (offene ADS-B-Dienste), ISS-Tracker mit der echten
   Position der Raumstation, Sonne und Mond für deinen Standort.
 - **Kleine Überraschungen**: ab und zu ein UFO im Flugradar, im Dezember der Weihnachtsschlitten statt der ISS,
-  im Aquarium Besuch von einer Seeschlange oder einem U-Boot.
+  im Aquarium Besuch von Seeschlange, U-Boot, Hai oder Taucher.
 - **Laufschrift** mit eigenem Text (Umlaute und Sonderzeichen).
 - **Helligkeit und Nachtmodus**: Dimmen nach Zeitplan (auf Wunsch je Wochentag), nachts optional das TV-Testbild oder Display ganz aus.
 - **Wecker und Stundensignal** mit einem aktiven Piezo-Summer (optional).
@@ -48,12 +49,17 @@ neue Firmware kommt per WLAN.
 | Badminton | Aquarium | Weihnachten |
 |---|---|---|
 | ![Badminton](docs/images/design_16.png) | ![Aquarium](docs/images/design_21.png) | ![Weihnachten](docs/images/design_26.png) |
-| Match über drei Sätze bis 21 nach echten Regeln: Smash mit Geschwindigkeit, Hawk-Eye, Satz- und Matchball, jubelndes Publikum. Der Spielstand bleibt auch nach Stromausfall erhalten. | Korallenriff mit Lichtmustern, Clownfischen in der Anemone, Neon-Schwarm, Qualle, Schatztruhe – und ab und zu Besuch. | Countdown bis Heiligabend 18 Uhr, Adventskranz mit einer Kerze mehr an jedem Adventssonntag, Schneefall. |
+| Match über drei Sätze bis 15 nach der neuen Zählweise 3x15: Smash mit Geschwindigkeit, Hawk-Eye, Satz- und Matchball, jubelndes Publikum. Der Spielstand bleibt auch nach Stromausfall erhalten. | Korallenriff mit Lichtmustern, Clownfischen in der Anemone, Neon-Schwarm, Qualle, Schatztruhe – und ab und zu Besuch: Seeschlange, U-Boot, Hai oder Taucher. | Countdown bis Heiligabend 18 Uhr, Adventskranz mit einer Kerze mehr an jedem Adventssonntag, Schneefall. |
 
 | Flugradar | Halloween | Silvester |
 |---|---|---|
 | ![Flugradar](docs/images/design_19.png) | ![Halloween](docs/images/design_halloween.png) | ![Silvester](docs/images/design_31.png) |
 | Echte Flugzeuge rund um deinen Standort mit Rufzeichen, Typ, Höhe und Geschwindigkeit. | Vollmond, Fledermäuse, Gespenst und flackernder Kürbis; Countdown bis 31.10., zur vollen Minute „BUH!“. | Countdown bis Neujahr, in der letzten Minute riesige Sekunden, um Mitternacht Dauerfeuerwerk. |
+
+| Spritpreise |
+|---|
+| ![Spritpreise](docs/images/design_spritpreise.png) |
+| Günstigster Preis für Super E5 und E10 in der Umgebung und die nächsten offenen Tankstellen (Daten: MTS-K über Tankerkönig, eigener kostenloser API-Schlüssel nötig). Bild am PC mit Beispieldaten gezeichnet. |
 
 Die vollständige Liste aller Designs mit Beschreibung steht in der
 [ausführlichen Anleitung](firmware/WetterUhr/README.md#uhr-designs-und-farben).
@@ -169,7 +175,7 @@ Dabei werden vorhandene Einstellungen gelöscht.
 ## Updates über WLAN
 
 Jede neue Version liegt im Ordner [**`releases/`**](releases)
-(aktuell: [`releases/2026.12.08-1`](releases/2026.12.08-1): Uhr 2026.12.08-1 mit RetroCYD 4.0.3), außerdem unter [**Releases**](../../releases):
+(aktuell: [`releases/2026.12.18-1`](releases/2026.12.18-1): Uhr 2026.12.18-1 mit RetroCYD 4.0.3), außerdem unter [**Releases**](../../releases):
 
 | Datei | Wofür |
 |---|---|
