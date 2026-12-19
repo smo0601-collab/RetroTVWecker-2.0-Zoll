@@ -596,11 +596,12 @@ Zeigt die aktuellen Preise fuer **Super E5** und **Super E10** rund um den Stand
   Mittel aller offenen Tankstellen. Darunter die vier naechsten offenen Tankstellen mit beiden Preisen (der
   guenstigste gruen). Unten: Stand, Anzahl offener Tankstellen, Quelle. Ist der Stand aelter als 40 Minuten oder
   scheiterte der letzte Abruf, steht die Zeile in Orange.
-- **Abruf:** alle 10 Minuten (plus zufaellig bis zu 1 Minute), solange das Design zu sehen ist; steht es nur im
-  automatischen Wechsel, alle 30 Minuten, damit beim Erscheinen schon Preise da sind. Nach Fehlern 2, 5, 10, dann
-  30 Minuten. Das haelt die Regeln von Tankerkoenig ein (hoechstens alle 5 Minuten, nicht zu runden Uhrzeiten,
-  hoechstens 1 Anfrage pro Minute). Die Antwort wird Tankstelle fuer Tankstelle gelesen, auch 25 km Umkreis in einer
-  Grossstadt brauchen deshalb kaum Arbeitsspeicher.
+- **Abruf:** nur, solange das Design auf dem Display zu sehen ist (nicht im Hintergrund, nicht im Standby).
+  Beim Erscheinen sofort, wenn die Preise aelter als 15 Minuten sind oder noch keine da sind; bleibt das Design
+  dauerhaft stehen, alle 15 Minuten plus zufaellig 0-90 Sekunden. Nach Fehlern 2, 5, 10, dann 15 Minuten. Das haelt
+  die Regeln von Tankerkoenig ein (hoechstens alle 5 Minuten, nicht zu runden Uhrzeiten, hoechstens 1 Anfrage pro
+  Minute). Die Antwort wird Tankstelle fuer Tankstelle gelesen, auch 25 km Umkreis in einer Grossstadt brauchen
+  deshalb kaum Arbeitsspeicher.
 - **Daten und Lizenz:** Markttransparenzstelle fuer Kraftstoffe (MTS-K) ueber Tankerkoenig, Lizenz CC BY 4.0
   (Quellenangabe steht auf dem Bildschirm).
 

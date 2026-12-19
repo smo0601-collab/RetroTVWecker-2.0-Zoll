@@ -4,6 +4,15 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.19-1 - Spritpreise nur abrufen, wenn das Design zu sehen ist
+
+- Spritpreise werden nur noch abgerufen, solange das Design auf dem Display zu sehen ist (bisher zusaetzlich alle
+  30 Minuten im Hintergrund, wenn es im automatischen Wechsel stand). Beim Erscheinen sofort, wenn die Preise
+  aelter als 15 Minuten sind; bei dauerhafter Anzeige alle 15 Minuten (bisher 10) plus zufaellig 0-90 Sekunden.
+  Nach Fehlern 2, 5, 10, 15 Minuten.
+
+Geaenderte Dateien: `fuel.h`, `lang_web.h`, `README.md`, `config.h`, `CHANGELOG.md`
+
 ## 2026.12.18-1 - Neues Info-Design "Spritpreise" (Super E5 und E10)
 
 - Neues Design 29 "Spritpreise": guenstigster Preis fuer Super E5 und E10 im Umkreis (Marke, Entfernung, Strasse,

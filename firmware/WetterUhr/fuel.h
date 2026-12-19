@@ -8,8 +8,9 @@
   sortiert) um den Standort der Wetterdaten.
 
   Regeln von Tankerkoenig: hoechstens alle 5 Minuten, nicht zu runden Uhrzeiten, hoechstens 1 Anfrage pro Minute.
-  Hier: alle 10 Minuten plus zufaellig 0..60 s, solange das Design zu sehen ist; steht es nur in der
-  Wechsel-Liste, alle 30 Minuten (damit beim Erscheinen schon Preise da sind). Nach Fehlern 2, 5, 10, 30 Minuten.
+  Hier: nur abrufen, solange das Design auf dem Display zu sehen ist. Beim Erscheinen sofort, wenn die Preise
+  aelter als 15 Minuten sind (oder noch keine da sind); bleibt es stehen, alle 15 Minuten plus zufaellig 0..90 s.
+  Nach Fehlern 2, 5, 10, 15 Minuten.
 
   Die Antwort wird Tankstelle fuer Tankstelle gelesen (je ein kleines JSON-Dokument), damit auch bei 25 km Umkreis
   in einer Grossstadt (mehrere hundert Tankstellen) nur wenige hundert Bytes gleichzeitig im Speicher sind.
@@ -173,8 +174,7 @@ static void fuelStep() {
   const uint32_t now = millis();
   const uint32_t wa = gFuelWantedAt;
   const bool visible = wa != 0 && now - wa < 4000;
-  const bool inRot = gSet.autoOn && (gSet.autoMask & (1ULL << FUEL_STYLE));
-  if (!visible && !inRot && !gFuelNow) return;
+  if (!visible) { gFuelNow = false; return; }        // nur abrufen, solange das Design zu sehen ist
   if (!fuelKeyOk()) {
     if (gFuel.status != 3) { xSemaphoreTake(gMutex, portMAX_DELAY); gFuel.status = 3; gFuelVer++; xSemaphoreGive(gMutex); }
     return;
@@ -182,16 +182,17 @@ static void fuelStep() {
   if (gFuel.status == 3) { xSemaphoreTake(gMutex, portMAX_DELAY); gFuel.status = 0; gFuelVer++; xSemaphoreGive(gMutex); have = false; }
   if (WiFi.status() != WL_CONNECTED || !timeValid()) return;
   if (webBusy() && !gFuelNow) return;
-  // Abstand: sichtbar 10 min, nur in der Wechsel-Liste 30 min; nach Fehlern 2/5/10/30 min; nie unter 1 min
-  static const uint32_t BACK[] = {120000UL, 300000UL, 600000UL, 1800000UL};
-  uint32_t every = fails ? BACK[min<uint8_t>(fails, 4) - 1] : (visible ? 600000UL : 1800000UL);
+  // Abstand: 15 min plus zufaellig 0..90 s (beim Erscheinen nur, wenn die Preise aelter sind);
+  // nach Fehlern 2/5/10/15 min; nie unter 1 min
+  static const uint32_t BACK[] = {120000UL, 300000UL, 600000UL, 900000UL};
+  uint32_t every = fails ? BACK[min<uint8_t>(fails, 4) - 1] : 900000UL;
   every += nextGap;
   const bool due = !have || now - lastTry >= every;
   const bool force = gFuelNow && (!have || now - lastTry >= 60000UL);
   if (!due && !force) return;
   gFuelNow = false;
   lastTry = now; have = true;
-  nextGap = (uint32_t)(esp_random() % 60000UL);      // nicht im festen Takt (Bitte von Tankerkoenig)
+  nextGap = (uint32_t)(esp_random() % 90000UL);      // leicht zufaellig versetzt, nicht im festen Takt
   static FuelData nd;                                // statisch: schont den Task-Stack
   nd.err[0] = 0;
   xSemaphoreTake(gNetMutex, portMAX_DELAY);
