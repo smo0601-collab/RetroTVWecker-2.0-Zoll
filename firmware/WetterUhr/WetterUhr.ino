@@ -22,6 +22,8 @@
 #include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <esp_heap_caps.h>
+#include <esp_core_dump.h>
+#include <esp_app_desc.h>
 #include <SPI.h>
 #include <time.h>
 #include <Adafruit_GFX.h>
@@ -250,6 +252,52 @@ static void allocFailHook(size_t size, uint32_t caps, const char*) {
   }
 }
 static volatile uint32_t gSlowFrameUs = 0, gSlowFrameTiles = 0, gSlowFrameStyle = 0, gSlowFrameNet = 0;
+// ---------------------------------------------------------------------
+// Absturz-Abbild (Core Dump): Bei einem Absturz schreibt das System den Zustand in den Flash-Bereich "coredump".
+// Beim naechsten Start wird daraus eine Zeile ins Protokoll geschrieben (Task, Programmadresse, Ursache und die
+// Ruecksprung-Adressen); mit der passenden .elf-Datei der Firmware (Ordner debug/ auf GitHub) laesst sich damit die
+// Stelle im Quelltext finden. Danach wird das Abbild geloescht, damit es nur einmal gemeldet wird.
+// ---------------------------------------------------------------------
+static char gCoreDumpTxt[300] = "";
+static void coreDumpReport() {
+  if (esp_core_dump_image_check() != ESP_OK) return;   // kein (gueltiges) Abbild
+  esp_core_dump_summary_t* s = (esp_core_dump_summary_t*)malloc(sizeof(esp_core_dump_summary_t));
+  if (!s) return;
+  if (esp_core_dump_get_summary(s) == ESP_OK) {
+    char sha[9], me[9];
+    memcpy(sha, s->app_elf_sha256, 8); sha[8] = 0;
+    esp_app_get_elf_sha256(me, sizeof(me));
+    const bool same = strncmp(sha, me, 8) == 0;
+    char task[17];
+    memcpy(task, s->exc_task, 16); task[16] = 0;
+    int n = snprintf(gCoreDumpTxt, sizeof(gCoreDumpTxt), "Firmware-Kennung %s%s, Task '%s', PC %08lx", sha,
+                     same ? "" : " (fruehere Firmware)", task, (unsigned long)s->exc_pc);
+#if defined(__XTENSA__)
+    n += snprintf(gCoreDumpTxt + n, sizeof(gCoreDumpTxt) - n, ", Ursache %lu, Adresse %08lx, Spur",
+                  (unsigned long)s->ex_info.exc_cause, (unsigned long)s->ex_info.exc_vaddr);
+    const uint32_t d = s->exc_bt_info.depth < 16 ? s->exc_bt_info.depth : 16;
+    for (uint32_t i = 0; i < d && n < (int)sizeof(gCoreDumpTxt) - 10; i++)
+      n += snprintf(gCoreDumpTxt + n, sizeof(gCoreDumpTxt) - n, " %08lx", (unsigned long)s->exc_bt_info.bt[i]);
+    if (s->exc_bt_info.corrupted && n < (int)sizeof(gCoreDumpTxt) - 12) n += snprintf(gCoreDumpTxt + n, sizeof(gCoreDumpTxt) - n, " (unvollst.)");
+#else
+    // RISC-V (ESP32-C3): keine fertige Spur; Ruecksprung-Register und Programmadressen aus dem Stapel
+    n += snprintf(gCoreDumpTxt + n, sizeof(gCoreDumpTxt) - n, ", Ursache %lu, Adresse %08lx, RA %08lx, Stapel",
+                  (unsigned long)s->ex_info.mcause, (unsigned long)s->ex_info.mtval, (unsigned long)s->ex_info.ra);
+    const uint32_t* w = (const uint32_t*)s->exc_bt_info.stackdump;
+    const uint32_t nw = s->exc_bt_info.dump_size / 4;
+    for (uint32_t i = 0, k = 0; i < nw && k < 12 && n < (int)sizeof(gCoreDumpTxt) - 10; i++) {
+      const uint32_t a = w[i];
+      if ((a >= 0x42000000u && a < 0x42800000u) || (a >= 0x40380000u && a < 0x403E0000u)) {
+        n += snprintf(gCoreDumpTxt + n, sizeof(gCoreDumpTxt) - n, " %08lx", (unsigned long)a); k++;
+      }
+    }
+#endif
+    LOGF("Absturz-Abbild: %s\n", gCoreDumpTxt);
+  }
+  free(s);
+  esp_core_dump_image_erase();
+}
+
 static bool webBusy() { const uint32_t w = gWebAt; return w && millis() - w < 6000; }
 
 static volatile uint32_t gDiagSec[4] = {0,0,0,0}, gDiagSecLast[4] = {0,0,0,0};   // wifi, web, render, delay(2)
@@ -900,13 +948,14 @@ static void heapGuard(uint32_t now) {
     Weather w; const bool wv = getWeather(w);
     const uint32_t fr = gMFrames;
     LOGS("Zustand: Speicher %u/%u min %u, WLAN %d %d dBm, Wetter %s, Netz-ok vor %lu s, Web %lu | %lu.%lu Bilder/s, "
-         "Bild %lu us max %lu, %lu Kacheln, %lu Schleifen/s, Design %u, ISS-Aussetzer %lu\n",
+         "Bild %lu us max %lu, %lu Kacheln, %lu Schleifen/s, Design %u%s, ISS-Aussetzer %lu\n",
          (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(), (unsigned)esp_get_minimum_free_heap_size(),
          (int)WiFi.status(), (int)WiFi.RSSI(), wv ? "ok" : "fehlt",
          gNetOkAt ? (unsigned long)((millis() - gNetOkAt) / 1000) : 0UL, (unsigned long)gWebReq,
          (unsigned long)(fr / 600), (unsigned long)(fr % 600 * 10 / 600), fr ? (unsigned long)(gMFrameUs / fr) : 0UL,
          (unsigned long)gMFrameMax, fr ? (unsigned long)(gMTiles / fr) : 0UL, (unsigned long)(gMLoops / 600),
-         (unsigned)gStyle, (unsigned long)gIssShort);
+         (unsigned)(gStyle == POP_STYLE && gPrePop != 255 ? gPrePop : gStyle),
+         gStyle == POP_STYLE ? " (gerade Feiertags-Einblendung)" : "", (unsigned long)gIssShort);
     gMFrames = gMFrameUs = gMTiles = gMLoops = gMFrameMax = 0; gIssShort = 0;
   }
   if (ESP.getMaxAllocHeap() >= 16000) { lowSince = 0; return; }
@@ -1147,6 +1196,10 @@ static void wifiBegin() {
   WiFi.setHostname(gSet.host);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);          // kein Modem-Sleep: vermeidet periodische Aussetzer/Latenzspitzen
+  // Mehrere Zugangspunkte mit gleichem Namen (Mesh, Repeater): alle Kanaele absuchen und den staerksten nehmen.
+  // Vorher nahm die Uhr den ersten gefundenen - nach einem Neustart z. B. -76 dBm statt -46 dBm.
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
 #if WIFI_REDUCE_TX_POWER
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
 #endif
@@ -1169,7 +1222,8 @@ static void wifiLoop(uint32_t now) {
 #if ARDUINO_OTA
       if (!gArduinoOtaOn) arduinoOtaBegin();
 #endif
-      LOGF("WLAN ok: %s\n", WiFi.localIP().toString().c_str());
+      LOGF("WLAN ok: %s (Zugangspunkt %s, Kanal %d, %d dBm)\n", WiFi.localIP().toString().c_str(),
+           WiFi.BSSIDstr().c_str(), (int)WiFi.channel(), (int)WiFi.RSSI());
       dnsFix();
     }
     if (apActive) stopAp();               // Fallback-AP beenden, sobald das WLAN wieder da ist
@@ -2505,6 +2559,7 @@ void setup() {
     if (gPrevValid) LOGF("Vorher: Schleife %08lx, Netz %lu, min. Speicher %lu, nach %lu min\n", (unsigned long)gPrevLoop,
                          (unsigned long)gPrevNet, (unsigned long)gPrevMinHeap, (unsigned long)gPrevUpMin);
     if (gPrevWdt[0][0]) LOGF("Watchdog: auf Kern 0 lief '%s', auf Kern 1 '%s'\n", gPrevWdt[0], gPrevWdt[1]);
+    coreDumpReport();
   }
   sntp_set_time_sync_notification_cb([](struct timeval* tv) {
     gNetOkAt = millis() | 1;

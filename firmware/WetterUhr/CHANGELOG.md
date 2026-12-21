@@ -4,6 +4,25 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.21-1 - Absturz-Abbild im Protokoll, staerkster WLAN-Zugangspunkt
+
+Auswertung des Protokolls vom 17.-21.12. (CYD, 2026.12.19-1):
+- 21.12. gegen 00:16 ein Absturz (PANIC) im Standby, waehrend der Wetter-Abfrage (Netz-Schritt 11). Die Spur reicht
+  nicht, um die Stelle zu finden. Neu: Das Absturz-Abbild (Core Dump), das das System bei jedem Absturz im Flash
+  ablegt, wird beim naechsten Start ausgewertet und als Zeile "Absturz-Abbild" ins Protokoll geschrieben (Task,
+  Programmadresse, Ursache, Ruecksprung-Adressen, Kennung der Firmware) und einmal auf der Status-Seite gezeigt.
+  Das Abbild vom 21.12. liegt noch im Flash der Uhr und wird nach diesem Update gemeldet. Die zugehoerigen
+  .elf-Dateien (zum Uebersetzen der Adressen in Quelltext-Zeilen) liegen auf GitHub im Ordner debug/.
+- Nach dem Neustart verband sich die Uhr mit -76 bis -84 dBm statt vorher -46 dBm: Bei mehreren Zugangspunkten mit
+  gleichem Namen (Mesh/Repeater) nahm sie den ersten gefundenen. Jetzt werden alle Kanaele abgesucht und der
+  staerkste genommen. "WLAN ok" im Protokoll nennt Zugangspunkt (MAC), Kanal und Signal.
+- Zustandszeile: "Design 62" war die 20-Sekunden-Feiertags-Einblendung (4. Advent), die zufaellig genau zur Zeit der
+  Zustandszeile lief. Jetzt steht dort das eigentliche Design mit dem Zusatz "(gerade Feiertags-Einblendung)".
+- Weiterhin: Waehrend das Flugradar laeuft, scheitern gelegentlich Speicheranforderungen des WLAN-Treibers
+  (Tiefstand 260 Bytes am 18.12.); die Uhr hat sich jedes Mal erholt.
+
+Geaenderte Dateien: `WetterUhr.ino`, `webui.h`, `lang_web.h`, `config.h`, `CHANGELOG.md`
+
 ## 2026.12.19-1 - Spritpreise nur abrufen, wenn das Design zu sehen ist
 
 - Spritpreise werden nur noch abgerufen, solange das Design auf dem Display zu sehen ist (bisher zusaetzlich alle

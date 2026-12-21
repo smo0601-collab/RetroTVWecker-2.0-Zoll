@@ -718,6 +718,7 @@ static void handleRoot() {
       if (gPrevWdt[0][0]) { t += ", Watchdog: Kern 0 '"; t += gPrevWdt[0]; t += "', Kern 1 '"; t += gPrevWdt[1]; t += "'"; }
       t += ", min. freier Speicher "; t += String(gPrevMinHeap); t += " B, nach "; t += String(gPrevUpMin); t += " min";
       row(W_R_CRASH, t);
+      if (gCoreDumpTxt[0]) row(W_R_CDUMP, gCoreDumpTxt);
       rowh(W_R_LOG, "<a href=/log>Protokoll ansehen</a> (auch vor dem Absturz)");
     }
   }
