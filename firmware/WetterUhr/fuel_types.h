@@ -16,7 +16,9 @@ struct FuelData {
   uint8_t  nNear = 0;
   uint16_t nOpen = 0, nAll = 0;
   uint16_t avg5 = 0, avg10 = 0;   // Durchschnitt der offenen (Zehntel-Cent)
+  int16_t  d5 = 0, d10 = 0;   // letzte Aenderung des guenstigsten Preises (Zehntel-Cent, + teurer, - billiger)
   time_t   at = 0;            // Zeitpunkt des Abrufs
+  uint8_t  rad = 0;           // Umkreis dieses Abrufs
   uint32_t fetchedMs = 0;
   char     err[40] = "";
 };

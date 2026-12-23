@@ -23,6 +23,8 @@
 #include <HTTPClient.h>
 #include <esp_heap_caps.h>
 #include <esp_core_dump.h>
+#include <esp_wifi.h>
+#include <Network.h>
 #include <esp_app_desc.h>
 #include <SPI.h>
 #include <time.h>
@@ -199,6 +201,7 @@ static const bool HW_DIM = false;
 // =====================================================================
 static Weather           gWeather;
 static SemaphoreHandle_t gMutex = nullptr;
+static TaskHandle_t      gNetTask = nullptr;
 static SemaphoreHandle_t gNetMutex = nullptr;     // immer nur ein HTTPS-Abruf gleichzeitig (spart RAM)
 // Zuletzt eine Browser-Anfrage bearbeitet (millis). Solange der Browser die Uhr benutzt, pausieren Radar- und
 // ISS-Abrufe und die offene TLS-Verbindung wird geschlossen: der Speicher (rund 40-70 KB) fehlt sonst dem Netz,
@@ -206,6 +209,8 @@ static SemaphoreHandle_t gNetMutex = nullptr;     // immer nur ein HTTPS-Abruf g
 static volatile uint32_t gWebAt = 0;
 // Spuren fuer die Fehlersuche: was lief gerade, als die Uhr abstuerzte? Liegen im RTC-Speicher, der einen
 // Absturz-Neustart uebersteht; Anzeige im Browser unter Status > Letzter Neustart.
+RTC_NOINIT_ATTR static uint32_t rtcCrashes;   // Abstuerze kurz hintereinander (Notbetrieb)
+static bool gSafe = false;                    // Notbetrieb: nur Uhr und Browser, keine Abrufe, kein Design-Wechsel
 RTC_NOINIT_ATTR static uint32_t rtcMagic, rtcCrumbLoop, rtcCrumbNet, rtcMinHeap, rtcUpMin;
 #define gCrumbLoop rtcCrumbLoop
 #define gCrumbNet  rtcCrumbNet
@@ -229,6 +234,15 @@ static void crumbsBoot() {
   if (rtcMagic == 0x57554852u) {
     gPrevValid = true;
     gPrevLoop = rtcCrumbLoop; gPrevNet = rtcCrumbNet; gPrevMinHeap = rtcMinHeap; gPrevUpMin = rtcUpMin;
+  }
+  // Dreimal hintereinander abgestuerzt, jeweils weniger als 5 Minuten nach dem Start: Notbetrieb. Die Uhr zeigt dann
+  // nur die Flip-Karten und bleibt im Browser erreichbar (Update einspielen, Einstellung aendern).
+  {
+    const esp_reset_reason_t r = esp_reset_reason();
+    const bool crash = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;
+    if (!crash || !gPrevValid) rtcCrashes = crash ? 1 : 0;
+    else rtcCrashes = gPrevUpMin < 5 ? rtcCrashes + 1 : 1;
+    gSafe = rtcCrashes >= 3;
   }
   if (rtcWdtMagic == 0x57444731u && esp_reset_reason() == ESP_RST_TASK_WDT) {
     for (int c = 0; c < 2; c++) { memcpy(gPrevWdt[c], rtcWdt[c], 15); gPrevWdt[c][15] = 0; }
@@ -703,6 +717,11 @@ static void styleManual() {            // Auswahl im Browser: sofort uebernehmen
 }
 static void styleTick(uint32_t now) {
   static bool wasNight = false;
+  if (gSafe) {                           // Notbetrieb: nur das einfachste Design
+    if (gStyle != 0) { gStyle = 0; needFull = true; }
+    gStyleSince = now;
+    return;
+  }
   if (!nyeWindow()) gNyeBlocked = false;
   const int ov = overrideStyle();
   if (ov == POP_STYLE && !wasNight) {    // Feiertags-Einblendung (20 s): Design und Wechsel-Timer nur anhalten
@@ -915,6 +934,30 @@ static void soundFx(const struct tm* t) {
 
 // Notbremse: Bleibt der groesste freie Speicherblock lange zu klein (TLS und Browser-Seite brauchen ihn),
 // startet die Uhr in einem ruhigen Moment neu - besser als stundenlang nicht erreichbar zu sein.
+// Geplanter Neustart: Der Millisekunden-Zaehler wird nach 24,8 Tagen "negativ" und laeuft nach 49,7 Tagen ueber.
+// Vergleiche mit alten Zeitpunkten kippen dann (z. B. bliebe der automatische Design-Wechsel stehen). Deshalb startet
+// die Uhr nach 20 Tagen nachts zwischen 3 und 5 Uhr kurz neu (rund 3 s), spaetestens nach 24 Tagen.
+// Der Notbetrieb endet nach einer Stunde ebenfalls mit einem Neustart.
+static void careTick(uint32_t now) {
+  const uint32_t up = now / 60000UL;
+  if (up < 60 || (!gSafe && up < 20UL * 1440UL)) return;
+  if (gAlarmRinging || bz::busy() || webBusy() || gOtaActive || gPeekUntil) return;
+  if (!gSafe && up < 24UL * 1440UL) {
+    if (!timeValid()) return;
+    time_t n = time(nullptr);
+    struct tm t;
+    localtime_r(&n, &t);
+    if (t.tm_hour < 3 || t.tm_hour > 4) return;
+    const int d = (int)gSet.alTime - (t.tm_hour * 60 + t.tm_min);
+    if (gSet.alOn && d > -3 && d < 5) return;            // gleich klingelt der Wecker
+  }
+  LOGF(gSafe ? "Notbetrieb zu Ende - Neustart\n" : "Geplanter Neustart nach %lu Tagen\n", (unsigned long)(up / 1440UL));
+  if (setDirty) settingsSave();
+  rtcCrashes = 0;
+  delay(100);
+  ESP.restart();
+}
+
 static void heapGuard(uint32_t now) {
   static uint32_t last = 0, lowSince = 0;
   if (now - last < 10000) return;
@@ -942,22 +985,26 @@ static void heapGuard(uint32_t now) {
     gSlowFrameUs = 0;
   }
   static uint8_t k = 0;
-  if (++k >= 60) {                                     // alle 10 Minuten: Zustand und Messwerte ins Protokoll
-    k = 0;
+  static uint8_t sb = 0;                               // Standby: nur einmal pro Stunde (haelt das Protokoll laenger)
+  if (++k >= 60 && standby && ++sb < 6) { k = 0; gMFrames = gMFrameUs = gMTiles = gMLoops = gMFrameMax = 0; }
+  if (k >= 60) {                                       // alle 10 Minuten: Zustand und Messwerte ins Protokoll
+    k = 0; sb = 0;
     // eine Zeile (rund 150 Byte): Speicher, WLAN, Wetter, Netz, Browser | Messwerte der letzten 10 Minuten
     Weather w; const bool wv = getWeather(w);
     const uint32_t fr = gMFrames;
     LOGS("Zustand: Speicher %u/%u min %u, WLAN %d %d dBm, Wetter %s, Netz-ok vor %lu s, Web %lu | %lu.%lu Bilder/s, "
-         "Bild %lu us max %lu, %lu Kacheln, %lu Schleifen/s, Design %u%s, ISS-Aussetzer %lu\n",
+         "Bild %lu us max %lu, %lu Kacheln, %lu Schleifen/s, Design %u%s, ISS-Aussetzer %lu, Stapel %u/%u\n",
          (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMaxAllocHeap(), (unsigned)esp_get_minimum_free_heap_size(),
          (int)WiFi.status(), (int)WiFi.RSSI(), wv ? "ok" : "fehlt",
          gNetOkAt ? (unsigned long)((millis() - gNetOkAt) / 1000) : 0UL, (unsigned long)gWebReq,
          (unsigned long)(fr / 600), (unsigned long)(fr % 600 * 10 / 600), fr ? (unsigned long)(gMFrameUs / fr) : 0UL,
          (unsigned long)gMFrameMax, fr ? (unsigned long)(gMTiles / fr) : 0UL, (unsigned long)(gMLoops / 600),
          (unsigned)(gStyle == POP_STYLE && gPrePop != 255 ? gPrePop : gStyle),
-         gStyle == POP_STYLE ? " (gerade Feiertags-Einblendung)" : "", (unsigned long)gIssShort);
+         gStyle == POP_STYLE ? " (gerade Feiertags-Einblendung)" : "", (unsigned long)gIssShort,
+         (unsigned)uxTaskGetStackHighWaterMark(nullptr), gNetTask ? (unsigned)uxTaskGetStackHighWaterMark(gNetTask) : 0U);
     gMFrames = gMFrameUs = gMTiles = gMLoops = gMFrameMax = 0; gIssShort = 0;
   }
+  careTick(now);
   if (ESP.getMaxAllocHeap() >= 16000) { lowSince = 0; return; }
   if (!lowSince) { lowSince = now ? now : 1; LOGF("Speicher knapp: groesster Block %u\n", (unsigned)ESP.getMaxAllocHeap()); return; }
   if (now - lowSince > 10UL * 60000UL && !gAlarmRinging && !bz::busy()) {
@@ -1184,8 +1231,27 @@ static void stopAp() {
   if (WiFi.status() == WL_CONNECTED) dnsFix();
 }
 
+// WLAN-Treiber mit weniger Puffern starten. Arduino erlaubt dem Treiber bis zu 32 dynamische Empfangspuffer
+// (je rund 2,3 KB = 74 KB) und 32 Sendepuffer. Kommt ein Schwall Pakete aus dem Heimnetz, waehrend eine
+// TLS-Verbindung offen ist, war der Speicher damit fast leer (Protokoll: Tiefstand 152..1424 Bytes, "Task 'wifi',
+// 2308 Bytes gescheitert"). Mit 12 Puffern sind es hoechstens 28 KB; ueberzaehlige Pakete verwirft der Treiber, TCP
+// fordert sie neu an. esp_wifi_init() kehrt bei einem zweiten Aufruf (Arduino, WiFi.mode) sofort mit ESP_OK zurueck.
+static void wifiPreInit() {
+  if (!Network.begin()) return;
+  wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+  cfg.static_tx_buf_num = 0;
+  cfg.tx_buf_type = 1;
+  cfg.dynamic_tx_buf_num = 16;
+  cfg.cache_tx_buf_num = 4;
+  cfg.static_rx_buf_num = 4;
+  cfg.dynamic_rx_buf_num = 12;
+  const esp_err_t e = esp_wifi_init(&cfg);
+  if (e != ESP_OK) LOGF("WLAN: Start mit kleinen Puffern gescheitert (%d) - Standardwerte\n", (int)e);
+}
+
 static void wifiBegin() {
   WiFi.persistent(false);                 // VOR dem ersten WiFi-Aufruf: WLAN-Treiber schreibt nichts ins NVS
+  wifiPreInit();
   if (gSet.ssid[0] == 0) {                // keine WLAN-Daten -> Einrichtung
     setupMode = true;
     startAp();
@@ -1230,7 +1296,7 @@ static void wifiLoop(uint32_t now) {
     // Selbstheilung: WLAN gilt als verbunden, aber seit 20 Minuten klappt kein einziger Abruf (Wetter, Radar, ISS,
     // Zeit) - dann haengt die Verbindung (z. B. IP-Adresse verloren). Neu verbinden.
     const uint32_t okAt = gNetOkAt;
-    if (okAt && (int32_t)(millis() - okAt) > (int32_t)(20UL * 60000UL) && !webBusy()) {
+    if (okAt && (int32_t)(millis() - okAt) > (int32_t)(20UL * 60000UL) && !webBusy() && !gSafe) {
       LOGF("Netz: seit 20 min kein Abruf erfolgreich - WLAN neu verbinden\n");
       gNetOkAt = now ? now : 1;
       WiFi.disconnect();
@@ -1494,6 +1560,7 @@ struct BackReader {
   int nextNonSpace() { int c; do { c = read(); } while (c == ' ' || c == '\n' || c == '\r' || c == '\t'); return c; }
 };
 
+static int gRadarCode = 0;                          // letzter HTTP-Code; 0 = gar nicht erst abgefragt
 static bool fetchPlanesFrom(const char* fmt, PlaneList& out) {
   const float km = (float)gSet.radarKm;
   int nm = (int)ceilf(km / 1.852f);
@@ -1519,6 +1586,7 @@ static bool fetchPlanesFrom(const char* fmt, PlaneList& out) {
   gCrumbNet = 24;                                     // Verbindung/TLS/Anfrage
   const int code = http.GET();
   gCrumbNet = 25;                                     // Antwort lesen und auswerten
+  gRadarCode = code;
   if (code != HTTP_CODE_OK) { LOGF("Radar: HTTP %d\n", code); http.end(); gRadarClient->stop(); return false; }
 
   // Antwort Flugzeug fuer Flugzeug lesen: jedes Flugzeug kommt in ein kleines eigenes JSON-Dokument, das danach
@@ -1611,11 +1679,24 @@ static void radarStep() {
       lastTry = now; have = true;
       bool ok = false;
       xSemaphoreTake(gNetMutex, portMAX_DELAY);
+      // Pause je Dienst nach Fehlern (30 s, 1, 2, 4, 8 min; bei "zu viele Anfragen" mindestens 2 min): Vorher wurden
+      // bei einer Stoerung alle drei Dienste alle 15 s erneut gefragt, was die Sperre nur verlaengert.
+      static uint32_t failAt[3] = {0, 0, 0};
+      static uint8_t  nFail[3] = {0, 0, 0};
+      bool tried = false;
       for (int k = 0; k < 3 && !ok; k++) {
         const uint8_t h = (gRadarHost + k) % 3;
+        if (nFail[h] && millis() - failAt[h] < (15000UL << nFail[h])) continue;
         gCrumbNet = 21 + h;
+        gRadarCode = 0;
+        tried = true;
         ok = fetchPlanesFrom(RADAR_URL[h], nl);
-        if (ok) gRadarHost = h;
+        if (ok) { gRadarHost = h; nFail[h] = 0; }
+        else if (gRadarCode != 0) {                     // Dienst hat Schuld (nicht: zu wenig Speicher)
+          if (nFail[h] < 5) nFail[h]++;
+          if (gRadarCode == 429 && nFail[h] < 3) nFail[h] = 3;
+          failAt[h] = millis();
+        }
       }
       xSemaphoreGive(gNetMutex);
       xSemaphoreTake(gMutex, portMAX_DELAY);
@@ -1624,7 +1705,7 @@ static void radarStep() {
       gPlanesVer++;
       xSemaphoreGive(gMutex);
       if (ok) gNetOkAt = millis() | 1;
-      else LOGF("Radar: Fehler\n");
+      else if (tried) LOGF("Radar: Fehler\n");
     }
     if (!wanted && gRadarClient && gRadarClient->connected() && now - wa > 20000UL)
       gRadarClient->stop();                         // Radar nicht mehr gebraucht: TLS-Speicher freigeben
@@ -1767,6 +1848,7 @@ static void issStep() {
 
 static void netTask(void*) {
   for (;;) {
+    if (gSafe) { vTaskDelay(pdMS_TO_TICKS(1000)); continue; }   // Notbetrieb: keine Abrufe
     gCrumbNet = 1; weatherStep();
     gCrumbNet = 2; radarStep();
     gCrumbNet = 3; issStep();
@@ -1780,6 +1862,7 @@ static void netTask(void*) {
 // Browser-Einstellungsseite (braucht die Definitionen oben)
 // =====================================================================
 #include "led.h"            // RGB-LED des CYD
+#include "backup.h"         // Einstellungen als Datei sichern / einspielen
 #include "webui.h"
 
 // =====================================================================
@@ -2243,7 +2326,7 @@ static void fuelFit(char* s, const GFXfont* f, int w) {               // Text ku
   if (textW(f, s) <= w) return;
   while (L > 2 && textW(f, s) > w) { s[--L] = 0; s[L - 1] = '.'; }
 }
-static void fuelCard(int x, const char* label, const FuelSt& st, uint16_t price, uint16_t avg, uint8_t pct) {
+static void fuelCard(int x, const char* label, const FuelSt& st, uint16_t price, uint16_t avg, int16_t delta, uint8_t pct) {
   const int W = 152, Y = 48, H = 92;
   tft.fillRoundRect(x, Y, W, H, 8, scaleColor(RGB565C(22, 26, 34), pct));
   tft.drawRoundRect(x, Y, W, H, 8, C_LINE);
@@ -2257,6 +2340,15 @@ static void fuelCard(int x, const char* label, const FuelSt& st, uint16_t price,
   }
   fuelBig(x + 8, Y + 55, price, price ? C_WHITE : C_GREY);
   if (!price) return;
+  if (delta) {                                        // Trend: Pfeil und letzte Aenderung in Cent, z. B. "2,0"
+    const uint16_t c = delta < 0 ? scaleColor(RGB565C(90, 220, 120), pct) : C_ORANGE;
+    const int d = delta < 0 ? -delta : delta, ty = Y + 6;
+    snprintf(b, sizeof(b), "%d,%d", d / 10, d % 10);
+    const int tx = x + W - 8 - (int)strlen(b) * 6;
+    calLabel(b, tx, ty + 1, c);
+    if (delta < 0) tft.fillTriangle(tx - 13, ty + 1, tx - 5, ty + 1, tx - 9, ty + 8, c);
+    else           tft.fillTriangle(tx - 13, ty + 8, tx - 5, ty + 8, tx - 9, ty + 1, c);
+  }
   char km[12];
   fuelKm(km, sizeof(km), st.dist10);
   strlcpy(b, st.name, sizeof(b));
@@ -2307,8 +2399,8 @@ static void updateFuel(bool ok, const struct tm& t) {
     cacheS[K_FUEL][1] = 0;
     return;
   }
-  fuelCard(4, "Super E5", f.best5, f.best5.e5, f.avg5, pct);
-  fuelCard(164, "Super E10", f.best10, f.best10.e10, f.avg10, pct);
+  fuelCard(4, "Super E5", f.best5, f.best5.e5, f.avg5, f.d5, pct);
+  fuelCard(164, "Super E10", f.best10, f.best10.e10, f.avg10, f.d10, pct);
   // die naechsten offenen Tankstellen
   calLabel(TR(K_F_NEAR), 8, 146, C_GREY);
   calLabel("E5", 246 - 12, 146, C_GREY);
@@ -2560,6 +2652,7 @@ void setup() {
                          (unsigned long)gPrevNet, (unsigned long)gPrevMinHeap, (unsigned long)gPrevUpMin);
     if (gPrevWdt[0][0]) LOGF("Watchdog: auf Kern 0 lief '%s', auf Kern 1 '%s'\n", gPrevWdt[0], gPrevWdt[1]);
     coreDumpReport();
+    if (gSafe) LOGS("Notbetrieb: dreimal kurz nach dem Start abgestuerzt - eine Stunde ohne Abrufe und Design-Wechsel\n");
   }
   sntp_set_time_sync_notification_cb([](struct timeval* tv) {
     gNetOkAt = millis() | 1;
@@ -2603,7 +2696,7 @@ void setup() {
   // Ohne feste Kernbindung (wie frueher der Radar-Task): kann auch auf Kern 1 laufen, dessen Leerlauf nicht ueberwacht wird.
   // Kern 0 (wie WLAN): Protokoll 2026.11.18-1 zeigte bei jedem TLS-Verbindungsaufbau (Wetter, Radar) ein Bild,
   // das rund 0,64 s brauchte. Auf Kern 1 laeuft die Anzeige; dort soll der Netz-Task nicht mehr hin.
-  xTaskCreatePinnedToCore(netTask, "net", 12288, nullptr, tskIDLE_PRIORITY, nullptr, 0);   // Wetter, Kalender, Radar, ISS
+  xTaskCreatePinnedToCore(netTask, "net", 12288, nullptr, tskIDLE_PRIORITY, &gNetTask, 0);   // Wetter, Kalender, Radar, ISS
 
   resetCaches();
   needFull = true;

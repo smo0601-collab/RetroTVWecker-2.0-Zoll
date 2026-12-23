@@ -79,6 +79,37 @@ static bool parseHhmm(const String& s, uint16_t& out) {
   return true;
 }
 
+// Schutz vor fremden Webseiten: Eine Seite aus dem Internet, die im selben Browser offen ist, koennte sonst heimlich
+// Formulare an die Uhr schicken (Einstellungen, Neustart, Firmware). Browser nennen bei POST die Herkunft (Origin);
+// sie muss zur Adresse passen, unter der die Uhr aufgerufen wurde. Programme ohne Origin (curl) sind nicht betroffen.
+static bool originOk() {
+  if (server.method() != HTTP_POST) return true;
+  String o = server.header("Origin");
+  if (!o.length()) return true;
+  const int i = o.indexOf("://");
+  if (i > 0) o = o.substring(i + 3);
+  return o.equalsIgnoreCase(server.hostHeader()) || o.equalsIgnoreCase(server.header("X-Forwarded-Host"));
+}
+// Falsche Passwoerter: nach 5 Fehlversuchen ist diese Adresse 60 s gesperrt (gegen Durchprobieren)
+static uint32_t gBadIp = 0, gBadAt = 0;
+static uint8_t  gBadN = 0;
+static bool loginLocked() {
+  return gBadN >= 5 && (uint32_t)server.client().remoteIP() == gBadIp && millis() - gBadAt < 60000UL;
+}
+static bool loginOk() {
+  if (gSet.webPw[0] == 0) return true;
+  if (loginLocked()) return false;
+  const uint32_t ip = (uint32_t)server.client().remoteIP();
+  if (server.authenticate("admin", gSet.webPw)) { if (ip == gBadIp) gBadN = 0; return true; }
+  if (server.header("Authorization").length()) {       // wirklich ein falsches Passwort (nicht nur die erste Anfrage)
+    if (ip != gBadIp || millis() - gBadAt > 600000UL) { gBadIp = ip; gBadN = 0; }
+    gBadAt = millis();
+    if (gBadN < 5 && ++gBadN == 5) LOGF("Browser: 5 falsche Passwoerter von %s - 60 s gesperrt\n", server.client().remoteIP().toString().c_str());
+    else if (gBadN >= 5) gBadN = 1;
+  }
+  return false;
+}
+
 static bool authOk() {
   gWebAt = millis() | 1;                             // Browser aktiv: Netzabrufe im Hintergrund pausieren
   gWebReq = gWebReq + 1;
@@ -88,8 +119,13 @@ static bool authOk() {
     for (int i = 1; i <= 3 && i < (int)u.length(); i++) c |= (uint32_t)(uint8_t)u[i] << (8 * i);
     gCrumbLoop = c;
   }
-  if (gSet.webPw[0] == 0) return true;
-  if (server.authenticate("admin", gSet.webPw)) return true;
+  if (!originOk()) {
+    LOGF("Browser: Anfrage von fremder Seite abgelehnt (%s)\n", server.header("Origin").c_str());
+    server.send(403, "text/plain; charset=utf-8", TR(W_E_ORIGIN));
+    return false;
+  }
+  if (loginOk()) return true;
+  if (loginLocked()) { server.send(429, "text/plain; charset=utf-8", TR(W_E_LOCKED)); return false; }
   server.requestAuthentication();
   return false;
 }
@@ -569,6 +605,7 @@ static void handleRoot() {
   p += F("</a><a data-t=sys>");       T(W_SYSTEM);
   p += F("</a></nav><main><h1>");     T(W_TITLE); p += F("</h1>");
   if (server.hasArg("saved")) { p += F("<div class=ok>"); T(W_SAVED); p += F("</div>"); }
+  if (gSafe) { p += F("<div class=warn>"); T(W_SAFE); p += F("</div>"); }
   if (gSet.webPw[0] == 0) { p += F("<div class=warn>"); T(W_NOPW); p += F("</div>"); }
 
   // Unsichtbarer Standard-Button: Enter in einem Feld soll "Speichern" ausloesen, nicht Standby/Reset
@@ -1131,6 +1168,7 @@ static void handleRoot() {
     p += F("<div class=warn>"); T(W_NO_OTA); p += F("</div>");
   } else {
     snprintf(fb, sizeof(fb), TR(W_FW_FILE), (unsigned long)(otaMaxSize() / 1024));
+    p += F("<button type=button id=fwo onclick=fwOnline()>"); T(W_FW_ONL); p += F("</button><small>"); T(W_FW_ONLH); p += F("</small>");
     p += F("<label>"); p += fb; p += F("</label><input type=file id=fw accept=.bin><button type=button id=fwb onclick=fwUp()>"); T(W_FW_INST);
     p += F("</button><div id=fwp style='margin-top:.6em'></div>"
          "<div style='height:10px;background:#161b22;border:1px solid #30363d;border-radius:5px;overflow:hidden;margin:.4em 0'>"
@@ -1149,14 +1187,27 @@ static void handleRoot() {
            "if((b[12]|b[13]<<8)!=L.chip)return'board';"
            "const has=e=>{const m=[...e].map(c=>c.charCodeAt(0)-1),l=m.length;o:for(let i=0;i<=n-l;i++){if(b[i]!=m[0])continue;for(let k=1;k<l;k++)if(b[i+k]!=m[k])continue o;return true;}return false;};"
            "if(has('SFUSPDZE.BQQ.JE.2'))return'games';if(has('XFUUFSVIS.BQQ.JE.2'))return'clock';return L.cyd?'old':'clock';}"
-           "function fwUp(){const f=$('fw').files[0],o=$('fwp'),b=$('fwb');"
-           "if(!f){o.textContent=L.pick;return;}"
+           // Online-Update: Der Browser (nicht die Uhr) holt Versionsliste und Datei von GitHub - verschluesselt und mit
+           // geprueftem Zertifikat, ohne Speicherbedarf auf der Uhr - und schickt sie ueber den normalen Weg an die Uhr.
+           "async function fwOnline(){const o=$('fwp'),n=$('fwo'),u='https://raw.githubusercontent.com/smo0601-collab/RetroTVWecker-2.0-Zoll/main/';"
+           "n.disabled=true;o.textContent=L.osch;try{const j=await(await fetch(u+'firmware/latest.json',{cache:'no-store'})).json();"
+           "const q=v=>v.split(/[.-]/).map(Number),a=q(j.version),c=q(L.ver);let d=0;for(let i=0;i<4&&!d;i++)d=a[i]-c[i];"
+           "if(!(d>0)){o.textContent=L.ocur+L.ver;return;}"
+           "o.textContent=L.onew+j.version;if(!confirm(L.onew+j.version+'\\n'+j.text+'\\n\\n'+L.oask))return;"
+           "const e=L.cyd?j.cyd:j.c3;o.textContent=L.odl;const r=await fetch(u+e.file);if(!r.ok)throw 0;"
+           "const b=await r.blob();if(b.size!=e.size)throw 0;fwGo(new File([b],e.file.split('/').pop()),1);"
+           "}catch(x){o.textContent=L.oerr;}finally{n.disabled=false;}}"
+           "function bakIn(){const f=$('bkf').files[0],o=$('bkp');if(!f){o.textContent=L.pick;return;}if(!confirm(L.bask))return;"
+           "f.text().then(t=>fetch('/restore',{method:'POST',headers:{'Content-Type':'text/plain'},body:t})).then(async r=>{"
+           "if(r.ok){o.textContent=L.bok;setTimeout(()=>location.href='/',12000);}else o.textContent=L.err+await r.text();}).catch(()=>o.textContent=L.lost);}"
+           "function fwUp(){const f=$('fw').files[0];if(!f){$('fwp').textContent=L.pick;return;}fwGo(f,0);}"
+           "function fwGo(f,yes){const o=$('fwp'),b=$('fwb');"
            "b.disabled=true;const fail=m=>{o.textContent=m;b.disabled=false;};o.textContent=L.fchk;"
            "fwKind(f).then(k=>{"
            "if(k=='merged')return fail(L.fmrg);if(k=='board')return fail(L.fbrd);if(k=='old')return fail(L.fold);if(k!='clock'&&k!='games')return fail(L.fbad);"
            "if(k=='games'&&!L.cyd)return fail(L.fbrd);"
            "o.textContent=k=='games'?L.fgam:L.fclk;"
-           "if(!confirm(f.name+'\\n'+(k=='games'?L.fgam:L.fclk)+'\\n'+L.conf)){b.disabled=false;return;}"
+           "if(!yes&&!confirm(f.name+'\\n'+(k=='games'?L.fgam:L.fclk)+'\\n'+L.conf)){b.disabled=false;return;}"
            "if(k=='games'||!L.games){fwSend(f,'',k);return;}"
            "o.textContent=L.relay;"
            "fetch('/fwrelay',{method:'POST'}).then(r=>r.text()).then(t=>{const t0=Date.now();"
@@ -1198,6 +1249,11 @@ static void handleRoot() {
   }
   p += F("<small>"); T(W_PANEL_HINT); p += F("</small>");
 
+  if (otaPartition()) {                                  // (das JavaScript dazu steckt im Update-Teil)
+    p += F("<h2>"); T(W_H_BAK); p += F("</h2><a href=/settings.json download><button type=button class=sec>"); T(W_BAK_SAVE);
+    p += F("</button></a><label>"); T(W_BAK_LBL); p += F("</label><input type=file id=bkf accept=.json><button type=button class=sec onclick=bakIn()>");
+    T(W_BAK_LOAD); p += F("</button><div id=bkp style='margin-top:.6em'></div><small>"); T(W_BAK_HINT); p += F("</small>");
+  }
   p += F("<h2>"); T(W_H_RESET); p += F("</h2><button type=submit class=red formaction=/reset formmethod=post formnovalidate "
          "onclick=\"return confirm(L.reset)\">"); T(W_FACTORY); p += F("</button></section>");
 
@@ -1217,6 +1273,9 @@ static void handleRoot() {
   js("sent", J_SENT); js("relay", J_RELAY); js("done", J_DONE); js("err", J_ERR); js("lost", J_LOST); js("reset", W_RESET_Q);
   js("cpub", J_CAL_PUB); js("cspec", J_CAL_SPEC); js("cfer", J_CAL_FER); js("cfok", J_CAL_FEROK); js("cfno", J_CAL_FERNO); js("cferr", J_CAL_FERERR);
   js("gw", J_GEO_WAIT); js("gn", J_GEO_NONE); js("ge", J_GEO_ERR); js("gok", J_GEO_OK); js("gsv", J_GEO_SAVE);
+  js("osch", J_O_SEARCH); js("ocur", J_O_CUR); js("onew", J_O_NEW); js("oask", J_O_ASK); js("odl", J_O_DL); js("oerr", J_O_ERR);
+  js("bask", J_B_ASK); js("bok", J_B_OK);
+  p += F("ver:\"" FW_VERSION "\",");
   p += F("glang:\""); p += LANG_CODE[LANG_IDX]; p += F("\",");
   p += F("};</script>");
   p += F("<script src=\"/app.js?v=" FW_VERSION "\"></script></body></html>");   // Programm der Seite: aus dem Browser-Speicher
@@ -1581,7 +1640,8 @@ static void handleUpdateUpload() {
   if (up.status == UPLOAD_FILE_START) {
     gOtaErr = "";
     gOtaFirst = true;
-    if (gSet.webPw[0] && !server.authenticate("admin", gSet.webPw)) { gOtaErr = TR(W_E_LOGIN); return; }
+    if (!originOk()) { gOtaErr = TR(W_E_ORIGIN); return; }
+    if (!loginOk()) { gOtaErr = TR(W_E_LOGIN); return; }
     if (!otaPartition()) { gOtaErr = TR(W_E_NOPART); return; }
     gOtaSize = server.hasArg("size") ? (size_t)server.arg("size").toInt() : 0;
     if (gOtaSize > otaMaxSize()) {
@@ -1825,7 +1885,30 @@ static void webBegin() {
     server.send(303);
   });
 #endif
+  server.on("/settings.json", HTTP_GET, []() {          // Einstellungen als Datei sichern
+    if (!authOk()) return;
+    if (setDirty) { settingsSave(); setDirty = false; }
+    String o;
+    if (!bak::save(o)) { server.send(500, "text/plain; charset=utf-8", TR(W_E_BAK)); return; }
+    server.sendHeader("Content-Disposition", String("attachment; filename=\"") + gSet.host + "_Einstellungen.json\"");
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(200, "application/json", o);
+  });
+  server.on("/restore", HTTP_POST, []() {               // ... und wieder einspielen, danach Neustart
+    if (!authOk()) return;
+    const int n = bak::load(server.arg("plain"));
+    if (n <= 0) { server.send(400, "text/plain; charset=utf-8", TR(W_E_BAK)); return; }
+    LOGF("Einstellungen eingespielt: %d Eintraege\n", n);
+    setDirty = false;                                   // die alten Werte nicht mehr darueberschreiben
+    server.send(200, "text/plain", "OK");
+    needReboot = true;
+    rebootAt = millis() + 1000;
+  });
   server.onNotFound(handleNotFound);
+  {
+    static const char* HK[] = {"Origin", "X-Forwarded-Host"};
+    server.collectHeaders(HK, 2);
+  }
   server.begin();
 }
 

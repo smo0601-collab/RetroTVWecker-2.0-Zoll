@@ -4,6 +4,37 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.23-1 - Grosse Durchsicht: Speicher, Dauerbetrieb, Schutz, Online-Update, Sicherung
+
+Stabilitaet
+- Speicher-Tiefstaende (152 bis 1424 Bytes) an der Ursache behoben: Arduino erlaubt dem WLAN-Treiber bis zu 32
+  Empfangspuffer (je rund 2,3 KB, zusammen 74 KB). Kamen viele Pakete, waehrend eine verschluesselte Verbindung offen
+  war, blieb fast nichts frei. Die Uhr startet den Treiber jetzt selbst mit 12 Puffern (hoechstens 28 KB). Der Absturz
+  vom 21.12. (waehrend der Wetter-Abfrage) passt zu diesem Bild, bewiesen ist der Zusammenhang nicht.
+- Dauerbetrieb: Nach 24,8 Tagen ohne Neustart waere der automatische Design-Wechsel stehen geblieben (Ueberlauf der
+  Zeitvergleiche). Die Uhr startet jetzt nach 20 Tagen nachts zwischen 3 und 5 Uhr kurz neu (rund 3 s), nicht wenn
+  gleich der Wecker klingelt.
+- Notbetrieb: Nach drei Abstuerzen kurz nach dem Start laufen eine Stunde nur Uhr und Browser. So laesst sich immer
+  noch ein Update einspielen, statt dass die Uhr endlos neu startet.
+- Flugradar: Dienste, die Fehler melden, pausieren (30 s bis 8 min). Bisher wurden bei einer Stoerung alle drei Dienste
+  alle 15 s gefragt (720 Anfragen pro Stunde).
+
+Browser
+- Online-Update: Knopf "Online nach Update suchen" (System). Der Browser laedt die Datei von GitHub und schickt sie an
+  die Uhr; bei installierten Spielen wie gewohnt ueber RetroCYD.
+- Einstellungen als Datei sichern und einspielen (System), auch fuer eine zweite Uhr. Ohne WLAN-Daten und
+  Browser-Passwort.
+- Schutz: Formulare fremder Webseiten werden abgelehnt (Origin-Pruefung). Nach 5 falschen Passwoertern ist die
+  Absender-Adresse 60 s gesperrt.
+
+Anzeige und Protokoll
+- Spritpreise: Pfeil mit der letzten Aenderung in Cent (gruen billiger, orange teurer).
+- Protokoll: im Standby nur noch eine Zustandszeile pro Stunde (reicht dadurch laenger zurueck); neu: freier Stapel
+  der Hauptschleife und des Netz-Tasks.
+
+Geaenderte Dateien: `WetterUhr.ino`, `webui.h`, `backup.h` (neu), `fuel.h`, `fuel_types.h`, `lang_web.h`, `config.h`,
+`README.md`, `CHANGELOG.md`
+
 ## 2026.12.21-1 - Absturz-Abbild im Protokoll, staerkster WLAN-Zugangspunkt
 
 Auswertung des Protokolls vom 17.-21.12. (CYD, 2026.12.19-1):

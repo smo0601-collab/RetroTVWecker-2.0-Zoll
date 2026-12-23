@@ -1,0 +1,12 @@
+{
+ "version": "2026.12.23-1",
+ "text": "Weniger Speicher-Engpässe, Notbetrieb, Online-Update, Einstellungen sichern, Spritpreis-Trend.",
+ "cyd": {
+  "file": "releases/2026.12.23-1/WetterUhr_2026.12.23-1_CYD_update.bin",
+  "size": 1729408
+ },
+ "c3": {
+  "file": "releases/2026.12.23-1/WetterUhr_2026.12.23-1_update.bin",
+  "size": 1845168
+ }
+}

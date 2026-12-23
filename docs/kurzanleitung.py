@@ -86,7 +86,7 @@ s.append(table([
   ['WLAN', 'Netz suchen, Passwort'],
   ['Summer &amp; Wecker', 'Wecker mit Wochentagen, Stundensignal; CYD: Lautst&auml;rke, Weckton, Stundengong, Klang-Effekte &ndash; jeder Klang mit Knopf zum Anh&ouml;ren'],
   ['Zeit &amp; Wetter', 'Ortssuche, Koordinaten, Zeitzone, Zeitserver, Uhrzeit von Hand, Wetter-Intervall, Flugradar-Radius, <b>Spritpreise</b> (API-Schl&uuml;ssel von tankerkoenig.de, Umkreis)'],
-  ['System', 'Ger&auml;tename, Web-Passwort, <b>Firmware-Update</b>, Display-Anpassung, Spiele (RetroCYD), Werkseinstellungen'],
+  ['System', 'Ger&auml;tename, Web-Passwort, <b>Firmware-Update</b> (online oder Datei), Einstellungen sichern, Display-Anpassung, Spiele (RetroCYD), Werkseinstellungen'],
 ], [32 * mm, 142 * mm]))
 s.append(P('&bdquo;Speichern&ldquo; &uuml;bernimmt alle Reiter auf einmal. Design, Farbe und Regler wirken sofort.', small))
 

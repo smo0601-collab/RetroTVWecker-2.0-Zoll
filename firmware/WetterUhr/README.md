@@ -582,6 +582,15 @@ eine Zeile pro Text mit allen Sprachen nebeneinander; eine weitere Sprache bekom
 | Bootschleife | GPIO2/8/9 nicht belegen, Flash Mode DIO, Datenkabel verwenden |
 
 
+## Online-Update, Sicherung, Schutz (Browser > System)
+
+- **Online-Update:** "Online nach Update suchen" vergleicht mit `firmware/latest.json` auf GitHub. Der Browser laedt
+  die passende Datei und schickt sie an die Uhr; das Handy oder der PC braucht dafuer Internet.
+- **Einstellungen sichern:** "Als Datei speichern" bzw. "Einspielen". WLAN-Daten und Browser-Passwort sind nicht
+  enthalten. Auf einem anderen Board-Typ bleiben Drehung und Display-Anpassung unveraendert.
+- **Notbetrieb:** nach drei Abstuerzen kurz nach dem Start eine Stunde nur Uhr und Browser.
+- **Geplanter Neustart:** alle 20 Tage nachts zwischen 3 und 5 Uhr (rund 3 s).
+
 ## Spritpreise (Design 29)
 
 Zeigt die aktuellen Preise fuer **Super E5** und **Super E10** rund um den Standort (Breiten-/Laengengrad im Reiter
@@ -596,6 +605,8 @@ Zeigt die aktuellen Preise fuer **Super E5** und **Super E10** rund um den Stand
   Mittel aller offenen Tankstellen. Darunter die vier naechsten offenen Tankstellen mit beiden Preisen (der
   guenstigste gruen). Unten: Stand, Anzahl offener Tankstellen, Quelle. Ist der Stand aelter als 40 Minuten oder
   scheiterte der letzte Abruf, steht die Zeile in Orange.
+- **Trend:** Pfeil und Zahl rechts oben in der Karte zeigen die letzte Aenderung des guenstigsten Preises in Cent
+  (gruen billiger, orange teurer). Er erscheint, sobald sich der Preis zwischen zwei Abrufen geaendert hat.
 - **Abruf:** nur, solange das Design auf dem Display zu sehen ist (nicht im Hintergrund, nicht im Standby).
   Beim Erscheinen sofort, wenn die Preise aelter als 15 Minuten sind oder noch keine da sind; bleibt das Design
   dauerhaft stehen, alle 15 Minuten plus zufaellig 0-90 Sekunden. Nach Fehlern 2, 5, 10, dann 15 Minuten. Das haelt

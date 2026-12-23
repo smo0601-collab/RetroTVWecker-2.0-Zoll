@@ -39,7 +39,7 @@ neue Firmware kommt per WLAN.
   Glockenschlag zählen die Stunde), Melodie zur Feiertags-Einblendung, Silvester-Countdown mit Feuerwerk, UFO,
   Wetterwechsel – jeder Klang im Browser zum Anhören.
 - **Touch-Taster** (optional): durch die Designs blättern, Laufschrift starten, Standby.
-- **Firmware-Update über WLAN** direkt im Browser.
+- **Firmware-Update über WLAN** direkt im Browser, auf Knopfdruck auch online von GitHub. Einstellungen lassen sich als Datei sichern.
 - **Fünf Sprachen** für Display und Browser-Seite: Deutsch, English, Français, Español, Italiano.
 
 ![Ein Design in fünf Sprachen](docs/images/languages.png)
@@ -175,7 +175,7 @@ Dabei werden vorhandene Einstellungen gelöscht.
 ## Updates über WLAN
 
 Jede neue Version liegt im Ordner [**`releases/`**](releases)
-(aktuell: [`releases/2026.12.21-1`](releases/2026.12.21-1): Uhr 2026.12.21-1 mit RetroCYD 4.0.3), außerdem unter [**Releases**](../../releases):
+(aktuell: [`releases/2026.12.23-1`](releases/2026.12.23-1): Uhr 2026.12.23-1 mit RetroCYD 4.0.3), außerdem unter [**Releases**](../../releases):
 
 | Datei | Wofür |
 |---|---|
@@ -190,7 +190,9 @@ Jede neue Version liegt im Ordner [**`releases/`**](releases)
 
 Eine Update-Datei für das falsche Board lehnt die Uhr ab.
 
-**Update einspielen:** Browser → *System* → *Firmware-Update über WLAN* → `.bin` wählen → *Update installieren*.
+**Am einfachsten (ab 2026.12.23-1):** Browser → *System* → *Online nach Update suchen*. Der Browser lädt die passende Datei von hier und schickt sie an die Uhr.
+
+**Von Hand:** Browser → *System* → *Firmware-Update über WLAN* → `.bin` wählen → *Update installieren*.
 Browser und Display zeigen den Fortschritt. Die Uhr prüft die Datei und startet nur bei Erfolg neu; sonst läuft
 die alte Firmware weiter. Alle Einstellungen bleiben erhalten. Unter *Status → Firmware* steht danach die neue Version.
 

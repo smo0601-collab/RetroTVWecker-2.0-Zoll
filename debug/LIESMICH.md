@@ -15,6 +15,8 @@ Mit der passenden Datei aus dieser Tabelle lassen sich die Adressen in Funktione
 | `WetterUhr_2026.12.19-1_CYD.elf.xz` | `2f4986a2` |
 | `WetterUhr_2026.12.21-1_C3.elf.xz` | `60badac7` |
 | `WetterUhr_2026.12.21-1_CYD.elf.xz` | `b8a335b8` |
+| `WetterUhr_2026.12.23-1_C3.elf.xz` | `0e6bd590` |
+| `WetterUhr_2026.12.23-1_CYD.elf.xz` | `e4196970` |
 
 Auspacken und übersetzen (Werkzeug aus dem ESP32-Arduino-Paket, CYD = Xtensa, C3 = RISC-V):
 

@@ -162,9 +162,18 @@ static bool fetchFuel(FuelData& out) {
   const bool listOk = fuelParse(ns, out);
   http.end();
   if (!listOk) return false;
+  out.rad = gSet.fuelRad;
   out.at = time(nullptr);
   out.fetchedMs = millis() | 1;
   return true;
+}
+
+// Aenderung gegenueber dem vorigen Abruf; bleibt der Preis gleich, gilt die letzte Aenderung weiter
+static void fuelTrend(FuelData& n, const FuelData& o) {
+  n.d5 = n.d10 = 0;
+  if (!o.at || n.at - o.at > 6 * 3600 || o.rad != n.rad) return;
+  if (n.best5.e5 && o.best5.e5)     n.d5  = n.best5.e5 != o.best5.e5     ? (int16_t)(n.best5.e5 - o.best5.e5)     : o.d5;
+  if (n.best10.e10 && o.best10.e10) n.d10 = n.best10.e10 != o.best10.e10 ? (int16_t)(n.best10.e10 - o.best10.e10) : o.d10;
 }
 
 static void fuelStep() {
@@ -204,7 +213,10 @@ static void fuelStep() {
   gCrumbNet = 42;
   xSemaphoreGive(gNetMutex);
   xSemaphoreTake(gMutex, portMAX_DELAY);
-  if (ok) gFuel = nd;
+  if (ok) {                                          // Trend: letzte Aenderung merken (nur wenn der alte Stand frisch ist)
+    fuelTrend(nd, gFuel);
+    gFuel = nd;
+  }
   else { gFuel.status = 2; strlcpy(gFuel.err, nd.err, sizeof(gFuel.err)); }
   gFuelVer++;
   xSemaphoreGive(gMutex);
