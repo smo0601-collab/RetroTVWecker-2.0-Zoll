@@ -21,7 +21,7 @@ neue Firmware kommt per WLAN.
   Monatsblatt-Design, Countdown in der Laufschrift und am Feiertag regelmäßig ein lustiges animiertes Bild.
 
 ![Feiertags-Einblendungen](docs/images/kalender_einblendungen.png)
-- **30 Designs**: klassische Uhren (Flip-Karten, Digital mit Sekundenbalken, Großanzeige, Kalender), 25 animierte
+- **31 Designs**: klassische Uhren (Flip-Karten, Digital mit Sekundenbalken, Großanzeige, Kalender), 26 animierte
   Szenen – Arcade-Spiele, Tiere, Technik, Himmel und Weltraum, Feiertage – und **Spritpreise** (Super E5 und E10 in
   der Umgebung, Tankerkönig).
 - **Automatischer Design-Wechsel** nach Zeitplan durch eine selbst gewählte Liste. Weihnachten,
@@ -56,10 +56,10 @@ neue Firmware kommt per WLAN.
 | ![Flugradar](docs/images/design_19.png) | ![Halloween](docs/images/design_halloween.png) | ![Silvester](docs/images/design_31.png) |
 | Echte Flugzeuge rund um deinen Standort mit Rufzeichen, Typ, Höhe und Geschwindigkeit. | Vollmond, Fledermäuse, Gespenst und flackernder Kürbis; Countdown bis 31.10., zur vollen Minute „BUH!“. | Countdown bis Neujahr, in der letzten Minute riesige Sekunden, um Mitternacht Dauerfeuerwerk. |
 
-| Spritpreise |
-|---|
-| ![Spritpreise](docs/images/design_spritpreise.png) |
-| Günstigster Preis für Super E5 und E10 in der Umgebung und die nächsten offenen Tankstellen (Daten: MTS-K über Tankerkönig, eigener kostenloser API-Schlüssel nötig). Bild am PC mit Beispieldaten gezeichnet. |
+| Baustelle | Spritpreise |
+|---|---|
+| ![Baustelle](docs/images/design_baustelle.gif) | ![Spritpreise](docs/images/design_spritpreise.png) |
+| 7-Segment-Uhr, die bei jedem Minutenwechsel umgebaut wird: Kleine Bauarbeiter kommen mit Leitern, hängen Segmente ab und andere auf. Dazwischen Schubkarre, Kaffeepause und ein Wackelkontakt, der den Hammer braucht. Animation am PC gezeichnet. | Günstigster Preis für Super E5 und E10 in der Umgebung und die nächsten offenen Tankstellen (Daten: MTS-K über Tankerkönig, eigener kostenloser API-Schlüssel nötig). Bild am PC mit Beispieldaten gezeichnet. |
 
 Die vollständige Liste aller Designs mit Beschreibung steht in der
 [ausführlichen Anleitung](firmware/WetterUhr/README.md#uhr-designs-und-farben).
@@ -175,7 +175,7 @@ Dabei werden vorhandene Einstellungen gelöscht.
 ## Updates über WLAN
 
 Jede neue Version liegt im Ordner [**`releases/`**](releases)
-(aktuell: [`releases/2026.12.23-1`](releases/2026.12.23-1): Uhr 2026.12.23-1 mit RetroCYD 4.0.3), außerdem unter [**Releases**](../../releases):
+(aktuell: [`releases/2026.12.27-1`](releases/2026.12.27-1): Uhr 2026.12.27-1 mit RetroCYD 4.0.3), außerdem unter [**Releases**](../../releases):
 
 | Datei | Wofür |
 |---|---|

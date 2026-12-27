@@ -41,7 +41,7 @@ W = 174 * mm
 s = []
 s.append(P('Wetteruhr &amp; RetroCYD', h1))
 s.append(P(f'Kurzanleitung &middot; Firmware {VER} &middot; CYD 2,8&quot; (ESP32-2432S028R) und ESP32-C3 mit 2,0&quot;-Display', sub))
-s.append(P('Uhr mit Wetter, 30 Designs (darunter Spritpreise), Kalender, Wecker und Kl&auml;ngen. Alles wird im Browser eingestellt. Auf dem CYD '
+s.append(P('Uhr mit Wetter, 31 Designs (darunter Spritpreise), Kalender, Wecker und Kl&auml;ngen. Alles wird im Browser eingestellt. Auf dem CYD '
            'liegt daneben die Spielekonsole <b>RetroCYD</b> (20 Spiele). Ausf&uuml;hrlich: README im GitHub-Projekt '
            '<b>smo0601-collab/RetroTVWecker-2.0-Zoll</b>.'))
 

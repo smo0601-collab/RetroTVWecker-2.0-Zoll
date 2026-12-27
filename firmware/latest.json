@@ -1,12 +1,12 @@
 {
- "version": "2026.12.23-1",
- "text": "Weniger Speicher-Engpässe, Notbetrieb, Online-Update, Einstellungen sichern, Spritpreis-Trend.",
+ "version": "2026.12.27-1",
+ "text": "Neues Design Baustelle: kleine Bauarbeiter hängen die Segmente der Uhr um.",
  "cyd": {
-  "file": "releases/2026.12.23-1/WetterUhr_2026.12.23-1_CYD_update.bin",
-  "size": 1729408
+  "file": "releases/2026.12.27-1/WetterUhr_2026.12.27-1_CYD_update.bin",
+  "size": 1738320
  },
  "c3": {
-  "file": "releases/2026.12.23-1/WetterUhr_2026.12.23-1_update.bin",
-  "size": 1845168
+  "file": "releases/2026.12.27-1/WetterUhr_2026.12.27-1_update.bin",
+  "size": 1855920
  }
 }
