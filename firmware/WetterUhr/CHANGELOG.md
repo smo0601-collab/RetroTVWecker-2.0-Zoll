@@ -4,6 +4,18 @@ Jede Version nennt die geaenderten Dateien. Fuer ein Update genuegt es, genau di
 zu ersetzen (neue hinzufuegen, entfernte loeschen), die Binaerdatei zu exportieren und per WLAN einzuspielen
 (README, "Update ueber WLAN"). Die installierte Version steht im Browser unter Status > Firmware.
 
+## 2026.12.27-1 - Neues Design "Baustelle" (Nummer 30)
+
+- 7-Segment-Uhr an einer Baustellenwand. Aendert sich eine Ziffer, kommt ein kleiner Bauarbeiter mit Leiter, haengt die
+  ueberfluessigen Segmente ab und haengt sie dort wieder auf, wo eines fehlt. Neue Segmente bringt er mit, uebrige nimmt
+  er wieder mit. Je geaenderter Ziffer ein Arbeiter, um 10:00 Uhr also vier gleichzeitig.
+- Die neue Zeit haengt nach durchschnittlich 7, hoechstens rund 11 Sekunden. Solange steht die genaue Uhrzeit unten.
+- Etwa einmal pro Minute passiert etwas: Wackelkontakt (wird mit dem Hammer behoben), Schubkarre, Kaffeepause, Polier.
+- Uebergang: gelb-schwarzes Rollo.
+- Das Design ist in der Liste fuer den automatischen Wechsel nicht von selbst angehakt.
+
+Dateien: face_bau.h (neu), faces.h, WetterUhr.ino, config.h, webui.h, lang_web.h, README.md
+
 ## 2026.12.23-1 - Grosse Durchsicht: Speicher, Dauerbetrieb, Schutz, Online-Update, Sicherung
 
 Stabilitaet

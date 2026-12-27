@@ -44,11 +44,12 @@
 #include "face_easter.h"
 #include "face_valentine.h"
 #include "face_newyear.h"
+#include "face_bau.h"
 #include "face_party.h"      // Einblendung am Feiertag (Kalender, nicht im Design-Wechsel)
 #include "ticker.h"
 
 #define FACE_FIRST_STYLE 2       // clockStyle 0 = Flip-Karten, 1 = Digital + Balken, ab 2 = Themen-Zifferblaetter
-#define FACE_COUNT       25
+#define FACE_COUNT       26
 #define FACE_TOTAL       (FACE_COUNT + 1)          // dazu die Feiertags-Einblendung (kein waehlbares Design)
 #define PARTY_FACE       FACE_COUNT                // Index der Einblendung in FACES[]
 #define POP_STYLE        62                        // interne Design-Nummer fuer die Einblendung (nie gespeichert)
@@ -61,6 +62,7 @@
 #define EASTER_STYLE     (FACE_FIRST_STYLE + 22)   // Ostern
 #define VALENTINE_STYLE  (FACE_FIRST_STYLE + 23)   // Valentinstag
 #define NEWYEAR_STYLE    (FACE_FIRST_STYLE + 24)   // Silvester: Index 24 in FACES[] (Silvester-Automatik)
+#define BAU_STYLE        30                        // Baustelle: Index 25 in FACES[] (27..29 sind klassische Designs)
 // Neue Zifferblaetter immer am Ende von FACES[] anhaengen, damit gespeicherte Nummern gueltig bleiben.
 
 namespace fc {
@@ -100,6 +102,7 @@ static const Face FACES[FACE_TOTAL] = {
   {"Ostern",           f_egg::enter,   f_egg::draw,   f_egg::cover,   false, 50},
   {"Valentinstag",     f_val::enter,   f_val::draw,   f_val::cover,   false, 50},
   {"Silvester",        f_nye::enter,   f_nye::draw,   f_nye::cover,   false, 40},
+  {"Baustelle",        f_bau::enter,   f_bau::draw,   f_bau::cover,   false, 50},   // BAU_STYLE
   {"Feiertag",         f_party::enter, f_party::draw, f_party::cover, false, 50},   // PARTY_FACE
 };
 
@@ -125,7 +128,14 @@ static void lutBuild(uint8_t pct) {
 }
 
 static bool ready() { return fb != nullptr && fb->getBuffer() != nullptr && cur >= 0; }
-static bool isThemed(int style) { return style >= FACE_FIRST_STYLE && style < FACE_FIRST_STYLE + FACE_COUNT; }
+// Design-Nummer -> Index in FACES[], -1 = klassisches Design. 2..26 liegen in einem Stueck, 27..29 (Grossanzeige,
+// Kalender, Spritpreise) sind klassisch, ab 30 geht es mit Index 25 weiter.
+static int faceIdx(int style) {
+  if (style >= FACE_FIRST_STYLE && style < 27) return style - FACE_FIRST_STYLE;
+  if (style >= BAU_STYLE && style - BAU_STYLE + 25 < FACE_COUNT) return style - BAU_STYLE + 25;
+  return -1;
+}
+static bool isThemed(int style) { return faceIdx(style) >= 0; }
 
 // Zifferblatt aktivieren. false = Speicher reicht nicht (dann ein normales Design verwenden).
 static bool begin(int idx, uint32_t now, bool intro, uint8_t pct) {

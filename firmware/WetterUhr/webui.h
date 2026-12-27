@@ -275,7 +275,8 @@ static const uint8_t STYLE_CAT[CLOCK_STYLE_COUNT] = {
   6, 6, 6, 6, 6,                                // 22-26 Feiertage
   0,                                            // 27 Grossanzeige (klassisch)
   0,                                            // 28 Kalender (klassisch)
-  0                                             // 29 Spritpreise (Info)
+  0,                                            // 29 Spritpreise (Info)
+  3                                             // 30 Baustelle (Technik)
 };
 
 #define SVG_OPEN "<svg viewBox='0 0 120 70' width='100%'><rect width='120' height='70' rx='6' fill='#000'/>"
@@ -534,9 +535,19 @@ static const char SVG_FUEL[] PROGMEM = SVG_OPEN
   "<text x='112' y='57' text-anchor='end'>1,689</text><text x='6' y='64'>Shell</text><text x='76' y='64'>1,779</text>"
   "<text x='112' y='64' text-anchor='end'>1,719</text></g></svg>";
 
+static const char SVG_BAU[] PROGMEM =
+  "<svg viewBox='0 0 120 70' width='100%'><rect width='120' height='70' rx='6' fill='#1a2034'/>"
+  "<rect y='60' width='120' height='10' fill='#584836'/><g stroke='#ff4028' stroke-width='3.4' stroke-linecap='round'>"
+  "<path d='M22 10v16M22 31v16M33 8h12M47 10v16M45 28.5h-12M31 31v16M33 49h12'/>"
+  "<path d='M71 8h12M85 10v16M83 28.5h-12M85 31v16M71 49h12M94 10v16M96 28.5h12M110 10v16M110 31v16'/></g>"
+  "<g fill='#ff4028'><rect x='56' y='18' width='4' height='4'/><rect x='56' y='34' width='4' height='4'/></g>"
+  "<path d='M98 60V22M106 60V22M98 27h8M98 33h8M98 39h8M98 45h8M98 51h8M98 57h8' stroke='#d6dce8' stroke-width='1.2'/>"
+  "<rect x='98' y='34' width='8' height='8' fill='#ff8214'/><rect x='99' y='42' width='6' height='5' fill='#325ab4'/>"
+  "<rect x='99.5' y='30' width='5' height='4' fill='#f6c496'/><path d='M97.5 30.5a4.5 4 0 0 1 9 0z' fill='#ffd628'/></svg>";
+
 static const char* const STYLE_SVG[CLOCK_STYLE_COUNT] = {SVG_7, SVG_8,
   SVG_10, SVG_11, SVG_13, SVG_14, SVG_15, SVG_16, SVG_18, SVG_19, SVG_20, SVG_21, SVG_22, SVG_23, SVG_24, SVG_25, SVG_26,
-  SVG_30, SVG_31, SVG_33, SVG_38, SVG_39, SVG_40, SVG_42, SVG_43, SVG_44, SVG_45, SVG_BIG, SVG_CAL, SVG_FUEL};
+  SVG_30, SVG_31, SVG_33, SVG_38, SVG_39, SVG_40, SVG_42, SVG_43, SVG_44, SVG_45, SVG_BIG, SVG_CAL, SVG_FUEL, SVG_BAU};
 
 static String autoInfo() {                     // Ergebnis ist HTML (Design-Namen mit Entities)
   const uint32_t now = millis();

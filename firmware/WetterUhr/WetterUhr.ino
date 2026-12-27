@@ -2452,7 +2452,7 @@ static bool themedTick(uint32_t now) {
   const int  want  = gStyle;
   const bool pop   = want == POP_STYLE;                // Feiertags-Einblendung
   const bool wantT = pop || fc::isThemed(want);
-  const int  wIdx  = pop ? PARTY_FACE : want - FACE_FIRST_STYLE;
+  const int  wIdx  = pop ? PARTY_FACE : fc::faceIdx(want);
   if (pop) f_party::id = gPopId;
   const uint8_t pct = HW_DIM ? 100 : effectiveBright();
 

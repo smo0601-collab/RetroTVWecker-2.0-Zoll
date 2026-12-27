@@ -578,6 +578,7 @@
   X(W_ST27,       "Gro&szlig;anzeige", "Big display", "Grand affichage", "Pantalla grande", "Display grande") \
   X(W_ST_CAL,     "Kalender", "Calendar", "Calendrier", "Calendario", "Calendario") \
   X(W_ST_FUEL,    "Spritpreise", "Fuel prices", "Prix du carburant", "Precios de combustible", "Prezzi carburante") \
+  X(W_ST_BAU,     "Baustelle", "Construction site", "Chantier", "Obra", "Cantiere") \
   X(W_TAB_CAL,    "Kalender", "Calendar", "Calendrier", "Calendario", "Calendario") \
   X(W_CAL_BL,     "Bundesland", "German state", "Land (Allemagne)", "Estado federado", "Land (Germania)") \
   X(W_CAL_NONE,   "keins (nur bundesweite Feiertage)", "none (nationwide holidays only)", "aucun (jours f&eacute;ri&eacute;s nationaux)", "ninguno (solo festivos nacionales)", "nessuno (solo festivit&agrave; nazionali)") \

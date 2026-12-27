@@ -73,6 +73,7 @@ Im Browser unter "Uhr-Design" gibt es Vorschaukarten. Ein Klick wirkt sofort auf
 | 27 | Grossanzeige | Uhrzeit ueber die ganze Breite (7-Segment, 134 Pixel hoch), darunter Temperatur, Datum und Wochentag - aus der Ferne lesbar |
 | 28 | Kalender | Monatsblatt mit Feiertagen (rot), besonderen Tagen (Punkt) und Schulferien (blau), daneben heute / demnaechst / Ferien-Countdown und Wetter |
 | 29 | Spritpreise | Guenstigster Preis fuer Super E5 und E10 im Umkreis (Marke, Entfernung, Strasse, Mittel) und die vier naechsten offenen Tankstellen; Daten von Tankerkoenig (MTS-K), eigener kostenloser API-Schluessel noetig |
+| 30 | Baustelle | 7-Segment-Uhr: bei jedem Minutenwechsel kommen kleine Bauarbeiter mit Leitern, haengen Segmente ab und andere auf (hoechstens rund 11 s, genaue Zeit steht unten); dazwischen Hammer, Schubkarre, Kaffeepause, Polier |
 
 Die uebrigen klassischen Designs (Digital klassisch/farbig/Duo, drei Analoguhren, Modern, Binaer) wurden entfernt.
 Die Grossanzeige hat die Nummer 27, weil neue Designs immer hinten angehaengt werden (gespeicherte Nummern bleiben gueltig).
@@ -190,7 +191,7 @@ Browser > "Anzeige" > "Extras":
 Die Countdowns rechnen mit der eingestellten Zeitzone (Sommer-/Winterzeit inklusive).
 
 Eigenes Zifferblatt ergaenzen: Modul nach dem Muster `face_*.h` schreiben (`enter`, `draw`, `cover`), in `faces.h`
-einbinden und **am Ende** von `FACES[]` eintragen, dann `FACE_COUNT` und `CLOCK_STYLE_COUNT` erhoehen sowie Name,
+einbinden und in `FACES[]` direkt **vor "Feiertag"** eintragen (wird Design 31, 32, ...), dann `FACE_COUNT` und `CLOCK_STYLE_COUNT` erhoehen sowie Name,
 Kategorie und Vorschau in `webui.h` ergaenzen.
 
 ## Datum und Uhrzeit manuell
